@@ -96,10 +96,3 @@ Kiểm tra tay một số ca bằng công thức RTA:
   xấu nhất và mọi trường hợp số lớn.
 - Test tham chiếu và xv6 khớp trên ca EDF_ONLY. Việc xv6 chạy đúng thứ
   tự EDF/RM không thuộc phạm vi tài liệu này.
-
-## 7. Liên kết
-
-- FigJam RTA: [điền link]
-- Log của Dũng: `logs/dung-environment.txt`, `logs/dung-build.log`,
-  `logs/dung-reference.log`, `logs/dung-edf-only-cpus1.log`,
-  `logs/dung-edf-only-cpus4.log`.
