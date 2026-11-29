@@ -107,6 +107,7 @@ int             either_copyin(void *dst, int user_src, uint64 src, uint64 len);
 void            procdump(void);
 int             rt_get_policy(void);
 int             rt_set_policy(int);
+int             rt_get_policy_locked(void);
 
 // swtch.S
 void            swtch(struct context*, struct context*);
