@@ -474,6 +474,14 @@ rt_unbind_if_inactive(void)
     p->rt.pinned = 0;
   release(&rt_lock);
 }
+
+// Caller holds rt_lock.
+int
+rt_get_policy_locked(void)
+{
+  return rt_policy;
+}
+
 // Lay chinh sach lap lich hien tai: EDF hoac RM.
 int
 rt_get_policy(void)

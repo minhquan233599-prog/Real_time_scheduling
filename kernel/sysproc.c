@@ -6,6 +6,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "vm.h"
+#include "schedpolicy.h"
 
 uint64
 sys_exit(void)
@@ -156,6 +157,62 @@ rt_admit_locked(struct proc *self, int period, int runtime)
   return rt_add_fraction(num, den, period, runtime);
 }
 
+struct rt_admit_task {
+  int period;
+  int runtime;
+};
+
+// Caller holds rt_lock. This function only reads registration state.
+static int
+rt_rm_admit_locked(struct proc *self, int period, int runtime)
+{
+  struct rt_admit_task tasks[NPROC];
+  int count = 0;
+
+  for (int i = 0; i < NPROC; i++) {
+    struct proc *q = &proc[i];
+    if (q == self || !q->rt.enabled)
+      continue;
+
+    tasks[count++] = (struct rt_admit_task){q->rt.period, q->rt.runtime};
+  }
+  tasks[count++] = (struct rt_admit_task){period, runtime};
+
+  // RM gives higher priority to shorter periods.
+  for (int i = 1; i < count; i++) {
+    struct rt_admit_task task = tasks[i];
+    int j = i;
+    while (j > 0 && tasks[j - 1].period > task.period) {
+      tasks[j] = tasks[j - 1];
+      j--;
+    }
+    tasks[j] = task;
+  }
+
+  for (int i = 0; i < count; i++) {
+    uint64 deadline = tasks[i].period;
+    uint64 response = tasks[i].runtime;
+
+    for (;;) {
+      uint64 next = tasks[i].runtime;
+
+      for (int j = 0; j < i; j++) {
+        uint64 higher_period = tasks[j].period;
+        uint64 jobs = (response + higher_period - 1) / higher_period;
+
+        next += jobs * (uint64)tasks[j].runtime;
+        if (next > deadline)
+          return 0;
+      }
+
+      if (next == response)
+        break;
+      response = next;
+    }
+  }
+  return 1;
+}
+
 uint64
 sys_sched_setdeadline(void)
 {
@@ -184,6 +241,13 @@ sys_sched_setdeadline(void)
     release(&rt_lock);
     rt_unbind_if_inactive();
     return (uint64)-2;
+  }
+
+  if (rt_get_policy_locked() == SCHED_RM &&
+      !rt_rm_admit_locked(p, period, runtime)) {
+    release(&rt_lock);
+    rt_unbind_if_inactive();
+    return (uint64)-4;
   }
 
   rt_start_locked(p, period, runtime);
