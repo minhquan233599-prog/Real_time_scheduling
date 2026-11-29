@@ -10,7 +10,7 @@
 - Dũng tự chạy: test tham chiếu Python và ca EDF_ONLY trên xv6.
 - Nguồn của 12 ca admission là log do Thành chạy
   (`logs/admission-final-cpus1.log`, `logs/admission-final-cpus4.log`).
-  Dũng đối chiếu nội dung hai log, không chạy lại 12 ca.
+  Đối chiếu nội dung hai log, không chạy lại 12 ca.
 
 ## 2. Phép tính EDF_ONLY
 
@@ -40,8 +40,7 @@ Các assertion liên quan:
 Lưu ý đơn vị: `rta(SAFE)` và `rta(COMPARE)` trong simulator tính theo
 đơn vị gốc, chưa nhân TIME_SCALE = 10.
 
-## 4. Ca EDF_ONLY trên xv6 (Dũng tự chạy)
-
+## 4. Ca EDF_ONLY trên xv6
 | Policy | Kết quả của B | Kiểm tra A | CPUS=1 | CPUS=4 |
 |---|---|---|---|---|
 | RM (1) | expected = -4, actual = -4 | changed = -3, same = 0 | PASS | PASS |
