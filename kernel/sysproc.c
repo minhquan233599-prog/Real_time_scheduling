@@ -244,7 +244,7 @@ sys_sched_setdeadline(void)
   }
 
   if (rt_get_policy_locked() == SCHED_RM &&
-    !rt_rm_admit_locked(p, period, runtime)) {
+      !rt_rm_admit_locked(p, period, runtime)) {
     release(&rt_lock);
     rt_unbind_if_inactive();
     return (uint64)-4;
