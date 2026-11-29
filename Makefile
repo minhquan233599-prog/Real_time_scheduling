@@ -165,7 +165,8 @@ UPROGS=\
     $U/_rt_edftest\
     $U/_rt_policytest\
     $U/_rt_compare\
-	$U/_rt_rmtest
+	$U/_rt_rmtest\
+	$U/_rt_admitprobe\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
