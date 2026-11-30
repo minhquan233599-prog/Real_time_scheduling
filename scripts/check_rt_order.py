@@ -235,7 +235,8 @@ def validate_trace(run):
             require(not s["done"], f"{tag}: refill job đã hoàn thành")
             require(e["tick"] == s["next_release"],
                     f"{tag}: refill sai mốc chu kỳ")
-            require(s["missed"], f"{tag}: carry-over thiếu MISS")
+            require(e["tick"] == e["deadline"] or s["missed"],
+                    f"{tag}: carry-over sau deadline thiếu MISS")
             require(e["remaining"] == c
                     and e["next_release"] == s["next_release"] + t,
                     f"{tag}: refill sai budget hoặc mốc tiếp theo")

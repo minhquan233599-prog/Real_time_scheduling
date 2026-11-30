@@ -90,8 +90,8 @@ rt_clock_tick(void)
     int unfinished =
       p->rt.job_state == RT_JOB_READY || p->rt.job_state == RT_JOB_THROTTLED;
 
-    // Mỗi job chỉ ghi nhận một lần trễ deadline.
-    if (unfinished && rt_now >= p->rt.deadline && !p->rt.miss_reported) {
+    // Job vẫn có thể hoàn thành trong tick deadline. Chốt miss ở tick sau.
+    if (unfinished && rt_now > p->rt.deadline && !p->rt.miss_reported) {
       p->rt.deadline_misses++;
       p->rt.miss_reported = 1;
       // Ghi ngay sau khi cập nhật bộ đếm miss.

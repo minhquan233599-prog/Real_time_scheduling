@@ -207,6 +207,91 @@ def test_usertests(test=""):
     q.monitor('^ALL TESTS PASSED', progress='test', timeout=timeout)
     q.stop()
 
+def test_rt_week7():
+    from pathlib import Path
+
+    cpus = os.environ.get("CPUS", "3")
+    log = Path(f"docs/week7/logs/thanh-suite-cpus{cpus}.log")
+    log.parent.mkdir(parents=True, exist_ok=True)
+
+    admissions = [
+        (1, 7, 4, -4),
+        (0, 7, 4, 0),
+        (0, 10, 6, 0),
+        (1, 10, 6, 0),
+        (0, 10, 7, -2),
+        (1, 10, 7, -2),
+        (0, 0, 1, -1),
+        (1, 5, 0, -1),
+        (1, 5, 6, -1),
+        (0, 5, 3, 0),
+        (1, 5, 3, 0),
+        (1, 2147483647, 1, 0),
+    ]
+
+    q = QEMU()
+
+    def wait_for_prompt(offset, timeout):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            q.read()
+            output = q.output[offset:]
+            if q.proc.poll() is not None or re.search(r"(?m)^panic:", output):
+                raise RuntimeError("QEMU stopped before returning to the shell")
+            if re.search(r"(?m)^\$ *\Z", output):
+                return output
+            time.sleep(0.05)
+        raise RuntimeError("Timed out waiting for the xv6 shell")
+
+    def run_case(label, command, *expected):
+        offset = len(q.output)
+        q.cmd(command + "\n")
+        output = wait_for_prompt(offset, timeout=300)
+        if not all(re.search(pattern, output) for pattern in expected):
+            raise RuntimeError(f"{label} FAIL ({command}). See {log}")
+        print(f"{label} PASS")
+
+    try:
+        wait_for_prompt(0, timeout=120)
+
+        for index, args in enumerate(admissions, start=1):
+            command = "rt_admitprobe " + " ".join(map(str, args))
+            run_case(
+                f"T{index:02}",
+                command,
+                r"CHECK B admission: .*\[PASS\]",
+                r"CHECK A registration: .*\[PASS\]",
+            )
+
+        run_case(
+            "T13–T19",
+            "rt_w4test 10",
+            r"W4 RESULT: 10/10 PASS",
+            r"W4 SUITE: PASS",
+        )
+
+        for workload in ("safe", "compare"):
+            run_case(
+                workload.upper(),
+                f"rt_compare {workload}",
+                r"PAIRED WORKLOAD RESULT: PASS",
+            )
+    finally:
+        q.read()
+        log.write_text(q.output, encoding="utf-8")
+        if q.proc.poll() is None:
+            try:
+                q.cmd(b"\x01x")
+                q.proc.wait(timeout=5)
+            except (BrokenPipeError, subprocess.TimeoutExpired):
+                q.stop()
+
+    run(
+        [sys.executable, "scripts/check_rt_order.py", str(log)],
+        check=True,
+    )
+    print(f"T20–T25 PASS. Week 7 suite CPUS={cpus} PASS. Log: {log}")
+
 def main():
     print(args)
     rex = r'%s' % args.testrex

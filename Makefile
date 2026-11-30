@@ -219,3 +219,8 @@ check-qemu-version:
 .PHONY: fmt
 fmt:
 	clang-format -i $(wildcard kernel/*.[ch] user/*.[ch] mkfs/*.c)
+
+.PHONY: test
+test:
+	CPUS=1 python3 test-xv6.py rt_week7
+	CPUS=4 python3 test-xv6.py rt_week7

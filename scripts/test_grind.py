@@ -11,7 +11,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LOGS = ROOT / "docs/week4/logs"
+LOGS = ROOT / "docs/week7/logs"
 
 DURATION = 60       # Thời gian theo dõi grind, tính bằng giây.
 STALL_LIMIT = 30    # Giới hạn không có tiến độ A/B.

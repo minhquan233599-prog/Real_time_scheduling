@@ -9,7 +9,7 @@ from datetime import datetime
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LOG_DIR = ROOT / "docs/week4/logs"
+LOG_DIR = ROOT / "docs/week7/logs"
 
 # Cấu trúc ảnh đĩa của bản xv6 nhóm đang dùng.
 BLOCK_SIZE = 1024
