@@ -225,8 +225,7 @@ check_event(struct rt_trace_event *e, int index)
 
     // Cấp budget tại mốc chu kỳ, không đổi job đang dang dở.
     if (s->complete || (e->tick > s->deadline && !s->miss_seen) ||
-        e->tick != s->next_release ||
-        e->remaining != s->runtime ||
+        e->tick != s->next_release || e->remaining != s->runtime ||
         e->next_release != s->next_release + (uint64)s->period)
       checks.carry = 0;
 
@@ -448,16 +447,19 @@ run_once(void)
   struct tracked_job *late = find_job(overrun_pid);
   struct tracked_job *boundary = find_job(boundary_pid);
 
-  ok &= report("normal jobs have zero misses",
-               a && b && a->seen && b->seen && a->misses == 0 && b->misses == 0);
+  ok &=
+    report("normal jobs have zero misses",
+           a && b && a->seen && b->seen && a->misses == 0 && b->misses == 0);
   ok &= report("completion at deadline has zero misses",
                boundary && boundary->deadline_completes == 1 &&
                  boundary->misses == 0);
   ok &= report("miss occurs after deadline",
                checks.miss_deadline && checks.misses == 2);
-  ok &= report("cumulative miss counter", checks.miss_counter && checks.misses == 2);
-  ok &= report("two late jobs counted once each",
-               late && late->misses == 2 && late->late_completes == 2 && checks.carry);
+  ok &= report("cumulative miss counter",
+               checks.miss_counter && checks.misses == 2);
+  ok &= report("two late jobs counted once each", late && late->misses == 2 &&
+                                                    late->late_completes == 2 &&
+                                                    checks.carry);
 
   return ok;
 }
