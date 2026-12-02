@@ -133,10 +133,19 @@ rt_finish_current_job(void)
     return -1;
   }
 
+  // Hoàn thành đúng D: giữ lại lần release đến hạn tại D.
+  int at_deadline = rt_now == p->rt.deadline && !p->rt.miss_reported;
+  if (at_deadline)
+    p->rt.next_release = p->rt.deadline;
+
   p->rt.job_state = RT_JOB_COMPLETE;
   p->rt.remaining = 0;
-  // Ghi trạng thái sau khi job đã được đánh dấu hoàn thành.
   rt_trace_emit_locked(p, RT_EV_COMPLETE, 0);
+
+  // Ghi completion của job cũ trước khi tạo job mới.
+  if (at_deadline)
+    rt_release_locked(p, rt_now);
+
   release(&rt_lock);
   return 0;
 }

@@ -19,6 +19,9 @@ struct tracked_job {
 
   uint64 misses;
   int deadline_completes;
+  int awaiting_boundary_release;
+  int boundary_followups;
+  int boundary_releases_ok;
   int late_completes;
   int refills;
 
@@ -114,6 +117,21 @@ check_event(struct rt_trace_event *e, int index)
       checks.release = 0;
 
     if (s->seen) {
+      // Completion at D must not silently skip the release due at D.
+      // Use the old deadline, not next_release (which REFILL can advance).
+      if (s->awaiting_boundary_release) {
+        int on_time = s->complete && e->job_id == s->job_id + 1 &&
+                      e->release == s->deadline && e->tick == s->deadline &&
+                      e->misses == 0;
+        s->boundary_followups++;
+        s->boundary_releases_ok += on_time;
+        s->awaiting_boundary_release = 0;
+        printf("BOUNDARY pid=%d completed_job=%d expected_release=%d "
+               "next_job=%d actual_release=%d tick=%d: %s\n",
+               e->pid, (int)s->job_id, (int)s->deadline, (int)e->job_id,
+               (int)e->release, (int)e->tick, on_time ? "PASS" : "FAIL");
+      }
+
       // Job mới chỉ được tạo sau khi job trước đã hoàn thành.
       // Mốc release phải theo chu kỳ đã lưu.
       if (!s->complete || e->job_id != s->job_id + 1 ||
@@ -198,6 +216,7 @@ check_event(struct rt_trace_event *e, int index)
       s->late_completes++;
     } else if (e->tick == s->deadline) {
       s->deadline_completes++;
+      s->awaiting_boundary_release = 1;
     } else if (e->tick > s->deadline) {
       checks.completion = 0;
     }
@@ -453,6 +472,10 @@ run_once(void)
   ok &= report("completion at deadline has zero misses",
                boundary && boundary->deadline_completes == 1 &&
                  boundary->misses == 0);
+  ok &= report("next release after deadline completion",
+               boundary && boundary->boundary_followups == 1 &&
+                 boundary->boundary_releases_ok == 1 &&
+                 !boundary->awaiting_boundary_release);
   ok &= report("miss occurs after deadline",
                checks.miss_deadline && checks.misses == 2);
   ok &= report("cumulative miss counter",
