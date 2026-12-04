@@ -211,7 +211,10 @@ def test_rt_week7():
     from pathlib import Path
 
     cpus = os.environ.get("CPUS", "3")
-    log = Path(f"docs/week7/logs/thanh-suite-cpus{cpus}.log")
+    log = Path(os.environ.get(
+        "RT_SUITE_LOG",
+        f"docs/week7/logs/thanh-suite-cpus{cpus}.log",
+    ))
     log.parent.mkdir(parents=True, exist_ok=True)
 
     admissions = [
