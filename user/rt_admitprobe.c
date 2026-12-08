@@ -31,23 +31,16 @@ main(int argc, char *argv[])
 
   if (pid == 0) {
     close(gate[1]);
+
     if (read(gate[0], &ready, 1) != 1)
-      exit(1);
+      exit(100); // Lỗi chuẩn bị test.
+
     close(gate[0]);
 
     int rc = sched_setdeadline(period_b, runtime_b);
-    printf("policy=%d B: T=%d C=%d rc=%d\n", policy, period_b, runtime_b, rc);
 
-    if (argc == 5) {
-      const char *arg = argv[4];
-      int expected = arg[0] == '-' ? -atoi(arg + 1) : atoi(arg);
-      int pass = rc == expected;
-
-      printf("CHECK B admission: expected=%d actual=%d [%s]\n", expected, rc,
-             pass ? "PASS" : "FAIL");
-      exit(!pass);
-    }
-    exit(0);
+    // Trả kết quả admission về cho tiến trình cha.
+    exit(rc);
   }
 
   close(gate[0]);
@@ -59,8 +52,29 @@ main(int argc, char *argv[])
   close(gate[1]);
 
   int status;
-  if (wait(&status) < 0 || rc != 0)
+
+  if (wait(&status) != pid || rc != 0)
     exit(1);
+
+  if (status == 100)
+    exit(1);
+
+  // In kết quả admission của B.
+  printf("policy=%d B: T=%d C=%d rc=%d\n",
+        policy, period_b, runtime_b, status);
+
+  if (argc == 5) {
+    const char *arg = argv[4];
+    int expected = arg[0] == '-' ? -atoi(arg + 1) : atoi(arg);
+
+    int pass = status == expected;
+
+    printf("CHECK B admission: expected=%d actual=%d [%s]\n",
+          expected, status, pass ? "PASS" : "FAIL");
+
+    if (!pass)
+      exit(1);
+  }
 
   int changed = sched_setdeadline(5, 3);
   int same = sched_setdeadline(5, 2);
@@ -69,5 +83,5 @@ main(int argc, char *argv[])
          pass ? "PASS" : "FAIL");
   if (!pass)
     exit(1);
-  exit(rc != 0 || status != 0);
+  exit(0);
 }

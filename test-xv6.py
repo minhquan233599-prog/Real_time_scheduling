@@ -231,25 +231,47 @@ def test_rt_week7():
 
     q = QEMU()
 
-    def wait_for_prompt(offset, timeout):
+    def wait_for_prompt(offset, timeout, progress=False):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             q.read()
+            if progress:
+                q.progress(
+                    r"^(W4 RUN \d+:|"
+                    r"RUN \d+:|"
+                    r"EDF RUN \d+:|"
+                    r"RM RUN \d+:|"
+                    r"POLICY RUN \d+:|"
+                    r"(RM )?BENCH SAMPLE|"
+                    r"(RM )?BENCH SUMMARY)"
+                )
             output = q.output[offset:]
-            if q.proc.poll() is not None or re.search(r"(?m)^panic:", output):
-                raise RuntimeError("QEMU stopped before returning to the shell")
+            if q.proc.poll() is not None or re.search(
+                r"(?m)^panic:", output
+            ):
+                raise RuntimeError(
+                    "QEMU stopped before returning to the shell"
+                )
             if re.search(r"(?m)^\$ *\Z", output):
                 return output
             time.sleep(0.05)
         raise RuntimeError("Timed out waiting for the xv6 shell")
 
     def run_case(label, command, *expected):
+        print(f"[RUN] {label}", flush=True)
         offset = len(q.output)
+        q.reported = offset
         q.cmd(command + "\n")
-        output = wait_for_prompt(offset, timeout=300)
+        output = wait_for_prompt(
+            offset, timeout=300, progress=True
+        )
         if not all(re.search(pattern, output) for pattern in expected):
-            raise RuntimeError(f"{label} FAIL ({command}). See {log}")
-        print(f"{label} PASS")
+            print(f"[FAIL] {label}", flush=True)
+            raise RuntimeError(
+                f"{label} FAIL ({command}). See {log}"
+            )
+        print(f"[PASS] {label}", flush=True)
+        return output
 
     try:
         wait_for_prompt(0, timeout=120)

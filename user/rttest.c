@@ -143,6 +143,103 @@ test06(void)
   return expect_rt("B after A exit", 5, 5, 0);
 }
 
+static int
+test07(void)
+{
+  // A dang ky RT voi U = 2/5.
+  if (!expect_rt("Parent registers", 5, 2, 0))
+    return 0;
+
+  int pid = fork();
+
+  if (pid < 0)
+    return 0;
+
+  if (pid == 0) {
+    // B phai dang ky RT doc lap voi U = 3/5.
+    int rc = sched_setdeadline(5, 3);
+    exit(rc == 0 ? 0 : 1);
+  }
+
+  return wait_ok(pid);
+}
+
+static int
+test08(void)
+{
+  int ready[2], hold[2];
+
+  if (pipe(ready) < 0)
+    return 0;
+
+  if (pipe(hold) < 0) {
+    close(ready[0]);
+    close(ready[1]);
+    return 0;
+  }
+
+  int pid = fork();
+
+  if (pid < 0) {
+    close(ready[0]);
+    close(ready[1]);
+    close(hold[0]);
+    close(hold[1]);
+    return 0;
+  }
+
+  if (pid == 0) {
+    close(ready[0]);
+    close(hold[1]);
+
+    int rc = sched_setdeadline(5, 2);
+
+    // Bao cho cha biet ket qua dang ky.
+    char flag = rc == 0 ? '1' : '0';
+    int sent = write(ready[1], &flag, 1);
+    close(ready[1]);
+
+    if (rc != 0 || sent != 1)
+      exit(1);
+
+    // Giu tien trinh ton tai cho den khi bi kill.
+    char unused;
+    read(hold[0], &unused, 1);
+    close(hold[0]);
+
+    exit(1);
+  }
+
+  close(ready[1]);
+  close(hold[0]);
+
+  char flag = '0';
+  int ready_ok =
+    read(ready[0], &flag, 1) == 1 && flag == '1';
+
+  close(ready[0]);
+
+  // Kill tien trinh RT.
+  int kill_rc = kill(pid);
+  close(hold[1]);
+
+  int status = 0;
+  int got = wait(&status);
+
+  int killed_ok =
+    ready_ok && kill_rc == 0 &&
+    got == pid && status == -1;
+
+  printf("  Kill RT process: [%s]\n",
+         killed_ok ? "PASS" : "FAIL");
+
+  if (!killed_ok)
+    return 0;
+
+  // Kiem tra bandwidth cua task cu da duoc giai phong.
+  return expect_rt("Register after kill", 5, 5, 0);
+}
+
 struct test_case {
 
   const char *name;
@@ -170,6 +267,7 @@ main(void)
     {"valid registration", test01},     {"zero arguments", test02},
     {"runtime exceeds period", test03}, {"utilization equals one", test04},
     {"overload and retry", test05},     {"release after exit", test06},
+    {"fork from RT process", test07},   {"release after kill", test08},
   };
   int total = sizeof(cases) / sizeof(cases[0]);
   int passed = 0;
