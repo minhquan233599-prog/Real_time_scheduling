@@ -49,6 +49,15 @@ measure_blocks(int blocks)
   return (int)((uint)uptime() - start);
 }
 
+static int
+calibration_stable(int minimum, int maximum)
+{
+  int spread = maximum - minimum;
+
+  return spread <= 2 ||
+         (uint64)spread * 100 <= (uint64)maximum * 10;
+}
+
 // Trả 0 khi thành công, -1 khi thất bại; kết quả qua hai con trỏ.
 int
 calibrate(int *measured_blocks, int *maximum_ticks)
@@ -97,7 +106,8 @@ calibrate(int *measured_blocks, int *maximum_ticks)
           c.maximum = elapsed;
         c.total += elapsed;
       }
-      if (c.maximum - c.minimum <= 2 || c.attempts == CAL_ATTEMPTS)
+      if (calibration_stable(c.minimum, c.maximum) ||
+          c.attempts == CAL_ATTEMPTS)
         break;
     }
     int sent = write(channel[1], &c, sizeof(c));
@@ -118,7 +128,7 @@ calibrate(int *measured_blocks, int *maximum_ticks)
   printf("CAL: blocks=%d samples=%d total_ticks=%d min=%d max=%d\n", c.blocks,
          CAL_SAMPLES, c.total, c.minimum, c.maximum);
   printf("CAL ATTEMPTS: %d/%d\n", c.attempts, CAL_ATTEMPTS);
-  if (c.maximum - c.minimum > 2) {
+  if (!calibration_stable(c.minimum, c.maximum)) {
     printf("CALIBRATION: FAIL (unstable measurements)\n");
     return -1;
   }

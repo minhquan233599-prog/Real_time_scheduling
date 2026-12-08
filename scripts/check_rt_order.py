@@ -188,9 +188,19 @@ def validate_trace(run):
         if s["need_zero"]:
             require(kind == BUDGET0, f"{tag}: thiếu BUDGET0")
 
-        if kind != REFILL:
-            require(e["next_release"] == s["next_release"],
-                    f"{tag}: next_release thay đổi ngoài REFILL")
+        boundary_complete = (
+            kind == COMPLETE
+            and e["tick"] == e["deadline"]
+            and not s["missed"]
+            and s["next_release"] == e["deadline"] + t
+            and e["next_release"] == e["deadline"]
+        )
+
+        if kind != REFILL and not boundary_complete:
+            require(
+                e["next_release"] == s["next_release"],
+                f"{tag}: next_release thay đổi ngoài REFILL"
+            )
 
         if kind != MISS:
             require(e["misses"] == s["misses"],

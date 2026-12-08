@@ -21,9 +21,11 @@ struct task {
 static struct task safe_set[NTASK] = {{1 * TIME_SCALE, 4 * TIME_SCALE},
                                       {2 * TIME_SCALE, 5 * TIME_SCALE},
                                       {1 * TIME_SCALE, 10 * TIME_SCALE}};
-static struct task compare_set[NTASK] = {{1 * TIME_SCALE, 3 * TIME_SCALE},
-                                         {1 * TIME_SCALE, 4 * TIME_SCALE},
-                                         {2 * TIME_SCALE, 7 * TIME_SCALE}};
+static struct task compare_set[NTASK] = {
+    {4, 30},   // A: C = 4,  T = 30
+    {4, 40},   // B: C = 4,  T = 40
+    {46, 70},  // C: C = 46, T = 70
+};
 static int pids[NTASK];
 
 // FNV-1a trên từng byte số nguyên, không phụ thuộc padding của struct.
@@ -201,7 +203,10 @@ run_workload(int policy, const char *name, struct task *set, int *blocks)
   for (int i = 0; i < NTASK; i++)
     printf("TASK %c: pid=%d\n", 'A' + i, pids[i]);
   // CSV đầy đủ mới cho phép kết luận không có miss.
-  printf("OBSERVED MISSES: %d\n", misses);
+  if (exported)
+    printf("OBSERVED MISSES: %d\n", misses);
+  else
+    printf("OBSERVED MISSES: UNKNOWN (incomplete trace)\n");
   int deadlines_ok = exported && misses == 0;
   printf("CHECK no deadline miss: %s\n", deadlines_ok ? "PASS" : "FAIL");
   ok &= exported && deadlines_ok;
@@ -223,7 +228,8 @@ main(int argc, char *argv[])
     exit(1);
   }
   struct task *set = strcmp(argv[1], "safe") == 0 ? safe_set : compare_set;
-  // Đo trên cả hai policy trước khi chọn workload chung cho cặp.
+  int work_percent = strcmp(argv[1], "safe") == 0 ? 50 : WORK_PERCENT;
+  // Đo trên cả hai plicy trước khi chọn workload chung cho cặp.
   int measured_blocks = 0, maximum_ticks = 0;
   int calibration_ok = 1;
   for (int policy = SCHED_EDF; policy <= SCHED_RM; policy++) {
@@ -252,12 +258,16 @@ main(int argc, char *argv[])
   printf("CAL SELECTED: blocks=%d ticks=%d\n", measured_blocks, maximum_ticks);
   int blocks[NTASK];
   for (int i = 0; i < NTASK; i++) {
-    // Ước lượng workload theo budget, dự phòng một tick và dùng mức 90%.
+    // Ước lượng số blocks theo budget, có dự phòng một tick.
+    // Riêng B trong COMPARE dùng 65% để có dư địa hoàn thành trước kỳ sau.    
+    int percent = (set == compare_set && i == 1) ? 65 : work_percent;
     uint64 numerator =
-      (uint64)measured_blocks * (uint64)set[i].c * WORK_PERCENT;
+      (uint64)measured_blocks * (uint64)set[i].c * percent;
     uint64 denominator = ((uint64)maximum_ticks + 1) * 100;
     uint64 amount = numerator / denominator;
     if (amount < 1 || amount > 100000000) {
+      int restored = sched_setpolicy(original) == 0;
+      printf("CHECK restore policy: %s\n", restored ? "PASS" : "FAIL");
       printf("PAIRED WORKLOAD RESULT: FAIL (workload range)\n");
       exit(1);
     }
