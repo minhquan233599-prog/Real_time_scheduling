@@ -27,7 +27,7 @@ class QEMU(object):
         q = ["make", "qemu"]
         self.proc = subprocess.Popen(q, stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE,
-                                      stderr=subprocess.STDOUT)
+                                      stderr=subprocess.STDOUT, start_new_session=True)
         os.set_blocking(self.proc.stdout.fileno(), False)
         self.output = ""
         self.outbytes = bytearray()
@@ -71,7 +71,13 @@ class QEMU(object):
         os.kill(kids[0], signal.SIGKILL)
 
     def stop(self):
-        self.proc.terminate()
+        if self.proc.poll() is None:
+            os.killpg(self.proc.pid, signal.SIGTERM)
+            try:
+                self.proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                os.killpg(self.proc.pid, signal.SIGKILL)
+                self.proc.wait()
 
     def read(self):
         while True:
@@ -211,7 +217,11 @@ def test_rt_week7():
     from pathlib import Path
 
     cpus = os.environ.get("CPUS", "3")
-    log = Path(f"docs/week7/logs/thanh-suite-cpus{cpus}.log")
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    default_log = f"docs/week7/logs/run-{stamp}-{os.getpid()}/cpus{cpus}.log"
+    log = Path(os.environ.get("RT_SUITE_LOG", default_log))
+    print(f"LOG: {log}", flush=True)
+    run([sys.executable, "scripts/test_rt_kernel.py"], check=True)
     log.parent.mkdir(parents=True, exist_ok=True)
 
     admissions = [
@@ -300,13 +310,17 @@ def test_rt_week7():
             )
     finally:
         q.read()
-        log.write_text(q.output, encoding="utf-8")
         if q.proc.poll() is None:
             try:
                 q.cmd(b"\x01x")
                 q.proc.wait(timeout=5)
             except (BrokenPipeError, subprocess.TimeoutExpired):
                 q.stop()
+        q.read()
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+        dirty = subprocess.check_output(["git", "status", "--porcelain"], text=True)
+        metadata = f"COMMIT={commit} DIRTY={bool(dirty)} CPUS={cpus}\n"
+        log.write_text(metadata + q.output, encoding="utf-8")
 
     run(
         [sys.executable, "scripts/check_rt_order.py", str(log)],

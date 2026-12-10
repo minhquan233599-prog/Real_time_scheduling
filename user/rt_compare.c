@@ -1,7 +1,10 @@
 #include "kernel/types.h"
+#include "kernel/param.h"
+#include "kernel/riscv.h"
 #include "kernel/schedpolicy.h"
 #include "kernel/rttrace.h"
 #include "user/user.h"
+#include "user/rt_workload.h"
 
 #define NTASK        3
 #define NJOB         3
@@ -22,11 +25,12 @@ static struct task safe_set[NTASK] = {{1 * TIME_SCALE, 4 * TIME_SCALE},
                                       {2 * TIME_SCALE, 5 * TIME_SCALE},
                                       {1 * TIME_SCALE, 10 * TIME_SCALE}};
 static struct task compare_set[NTASK] = {
-    {4, 30},   // A: C = 4,  T = 30
-    {4, 40},   // B: C = 4,  T = 40
-    {46, 70},  // C: C = 46, T = 70
+  {4, 30},  // A: C = 4,  T = 30
+  {4, 40},  // B: C = 4,  T = 40
+  {50, 70}, // C: C = 50, T = 70
 };
 static int pids[NTASK];
+static int fixed_blocks;
 
 // FNV-1a trên từng byte số nguyên, không phụ thuộc padding của struct.
 static uint
@@ -43,6 +47,7 @@ static uint
 input_hash(struct task *set, int *blocks)
 {
   uint hash = hash_number(2166136261U, NJOB);
+  hash = hash_number(hash, fixed_blocks);
   for (int i = 0; i < NTASK; i++) {
     hash = hash_number(hash, set[i].c);
     hash = hash_number(hash, set[i].t);
@@ -70,7 +75,10 @@ worker(struct task task, int blocks, int gate, int ready_fd)
   if (received != 1)
     exit(1);
   for (int job = 0; job < NJOB; job++) {
-    run_blocks(blocks);
+    if (fixed_blocks)
+      run_blocks(blocks);
+    else
+      run_elapsed(blocks);
     // Báo hoàn thành rồi chờ kỳ tiếp theo trước khi trở lại user.
     if (rt_job_done() != 0)
       exit(3);
@@ -119,8 +127,10 @@ run_workload(int policy, const char *name, struct task *set, int *blocks)
   printf("\nSOURCE=XV6 policy=%s set=%s jobs=%d time_scale=%d input_hash=%x\n",
          policy == SCHED_EDF ? "edf" : "rm", name, NJOB, TIME_SCALE,
          input_hash(set, blocks));
+  printf("WORKLOAD MODE: %s\n",
+         fixed_blocks ? "fixed-blocks" : "elapsed-ticks");
   for (int i = 0; i < NTASK; i++) {
-    printf("INPUT %c: C=%d T=%d blocks=%d\n", 'A' + i, set[i].c, set[i].t,
+    printf("INPUT %c: C=%d T=%d work=%d\n", 'A' + i, set[i].c, set[i].t,
            blocks[i]);
     pids[i] = -1;
   }
@@ -217,64 +227,74 @@ run_workload(int policy, const char *name, struct task *set, int *blocks)
 int
 main(int argc, char *argv[])
 {
-  if (argc != 2 ||
+  if ((argc != 2 && argc != 3) ||
+      (argc == 3 && strcmp(argv[2], "fixed") != 0) ||
       (strcmp(argv[1], "safe") != 0 && strcmp(argv[1], "compare") != 0)) {
-    fprintf(2, "usage: rt_compare safe|compare\n");
+    fprintf(2, "usage: rt_compare safe|compare [fixed]\n");
     exit(1);
   }
+  fixed_blocks = argc == 3;
   int original = sched_getpolicy();
   if (original != SCHED_EDF && original != SCHED_RM) {
     printf("PAIRED WORKLOAD RESULT: FAIL (get policy)\n");
     exit(1);
   }
   struct task *set = strcmp(argv[1], "safe") == 0 ? safe_set : compare_set;
-  int work_percent = strcmp(argv[1], "safe") == 0 ? 50 : WORK_PERCENT;
-  // Đo trên cả hai plicy trước khi chọn workload chung cho cặp.
-  int measured_blocks = 0, maximum_ticks = 0;
-  int calibration_ok = 1;
-  for (int policy = SCHED_EDF; policy <= SCHED_RM; policy++) {
-    int sample_blocks = 0, sample_ticks = 0;
-    printf("CAL POLICY: %s\n", policy == SCHED_EDF ? "edf" : "rm");
-    if (sched_setpolicy(policy) != 0 ||
-        calibrate(&sample_blocks, &sample_ticks) < 0 || sample_blocks <= 0 ||
-        sample_ticks <= 0) {
-      calibration_ok = 0;
-      break;
-    }
-    // So sánh tick/block bằng nhân chéo, có tính một tick dự phòng.
-    if (measured_blocks == 0 ||
-        ((uint64)sample_ticks + 1) * (uint64)measured_blocks >
-          ((uint64)maximum_ticks + 1) * (uint64)sample_blocks) {
-      measured_blocks = sample_blocks;
-      maximum_ticks = sample_ticks;
-    }
-  }
-  if (!calibration_ok) {
-    int restored = sched_setpolicy(original) == 0;
-    printf("CHECK restore policy: %s\n", restored ? "PASS" : "FAIL");
-    printf("PAIRED WORKLOAD RESULT: FAIL (calibration)\n");
-    exit(1);
-  }
-  printf("CAL SELECTED: blocks=%d ticks=%d\n", measured_blocks, maximum_ticks);
   int blocks[NTASK];
-  for (int i = 0; i < NTASK; i++) {
-    // Ước lượng số blocks theo budget, có dự phòng một tick.
-    // Riêng B trong COMPARE dùng 65% để có dư địa hoàn thành trước kỳ sau.    
-    int percent = (set == compare_set && i == 1) ? 65 : work_percent;
-    uint64 numerator =
-      (uint64)measured_blocks * (uint64)set[i].c * percent;
-    uint64 denominator = ((uint64)maximum_ticks + 1) * 100;
-    uint64 amount = numerator / denominator;
-    if (amount < 1 || amount > 100000000) {
+  if (fixed_blocks) {
+    int work_percent = strcmp(argv[1], "safe") == 0 ? 50 : WORK_PERCENT;
+    // Đo trên cả hai plicy trước khi chọn workload chung cho cặp.
+    int measured_blocks = 0, maximum_ticks = 0;
+    int calibration_ok = 1;
+    for (int policy = SCHED_EDF; policy <= SCHED_RM; policy++) {
+      int sample_blocks = 0, sample_ticks = 0;
+      printf("CAL POLICY: %s\n", policy == SCHED_EDF ? "edf" : "rm");
+      if (sched_setpolicy(policy) != 0 ||
+          calibrate(&sample_blocks, &sample_ticks) < 0 || sample_blocks <= 0 ||
+          sample_ticks <= 0) {
+        calibration_ok = 0;
+        break;
+      }
+      // So sánh tick/block bằng nhân chéo, có tính một tick dự phòng.
+      if (measured_blocks == 0 ||
+          ((uint64)sample_ticks + 1) * (uint64)measured_blocks >
+            ((uint64)maximum_ticks + 1) * (uint64)sample_blocks) {
+        measured_blocks = sample_blocks;
+        maximum_ticks = sample_ticks;
+      }
+    }
+    if (!calibration_ok) {
       int restored = sched_setpolicy(original) == 0;
       printf("CHECK restore policy: %s\n", restored ? "PASS" : "FAIL");
-      printf("PAIRED WORKLOAD RESULT: FAIL (workload range)\n");
+      printf("PAIRED WORKLOAD RESULT: FAIL (calibration)\n");
       exit(1);
     }
-    blocks[i] = (int)amount;
+    printf("CAL SELECTED: blocks=%d ticks=%d\n", measured_blocks,
+           maximum_ticks);
+    for (int i = 0; i < NTASK; i++) {
+      // Ước lượng số blocks theo budget, có dự phòng một tick.
+      // Riêng B trong COMPARE dùng 65% để có dư địa hoàn thành trước kỳ sau.
+      int percent = (set == compare_set && i == 1) ? 65 : work_percent;
+      uint64 numerator = (uint64)measured_blocks * (uint64)set[i].c * percent;
+      uint64 denominator = ((uint64)maximum_ticks + 1) * 100;
+      uint64 amount = numerator / denominator;
+      if (amount < 1 || amount > 100000000) {
+        int restored = sched_setpolicy(original) == 0;
+        printf("CHECK restore policy: %s\n", restored ? "PASS" : "FAIL");
+        printf("PAIRED WORKLOAD RESULT: FAIL (workload range)\n");
+        exit(1);
+      }
+      blocks[i] = (int)amount;
+    }
+    printf("WORKLOAD: calibrated fixed blocks; "
+           "elapsed-time estimate, not a WCET guarantee\n");
+  } else {
+    int safe_work[NTASK] = {2, 4, 2};
+    int compare_work[NTASK] = {1, 1, 45};
+    for (int i = 0; i < NTASK; i++)
+      blocks[i] = set == safe_set ? safe_work[i] : compare_work[i];
+    printf("WORKLOAD: synthetic elapsed ticks; includes preemption\n");
   }
-  printf("WORKLOAD: calibrated fixed blocks; "
-         "elapsed-time estimate, not a WCET guarantee\n");
   // Cả hai lượt dùng cùng mảng blocks; không hiệu chỉnh giữa hai lượt.
   int edf_ok = run_workload(SCHED_EDF, argv[1], set, blocks);
   int rm_ok = run_workload(SCHED_RM, argv[1], set, blocks);

@@ -1,3 +1,4 @@
+#ifndef RT_HOST_TEST
 #include "types.h"
 #include "param.h"
 #include "riscv.h"
@@ -5,6 +6,8 @@
 #include "proc.h"
 #include "defs.h"
 #include "rttrace.h"
+
+#endif
 
 // Bên gọi đang giữ rt_lock; không lấy p->lock ở đây.
 static void

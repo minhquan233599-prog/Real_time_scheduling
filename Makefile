@@ -224,3 +224,7 @@ fmt:
 test:
 	CPUS=1 python3 test-xv6.py rt_week7
 	CPUS=4 python3 test-xv6.py rt_week7
+
+.PHONY: test-rt-state
+test-rt-state:
+	python3 scripts/test_rt_kernel.py

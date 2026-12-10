@@ -1,8 +1,10 @@
 #include "kernel/types.h"
+#include "kernel/param.h"
 #include "kernel/rttrace.h"
 #include "user/user.h"
 #include "kernel/riscv.h"
 #include "kernel/schedpolicy.h"
+#include "user/rt_workload.h"
 
 #define MAX_TRACKED 8
 
@@ -283,24 +285,6 @@ spawn_periodic(int period)
   exit(0);
 }
 
-// Chờ đủ một chu kỳ rồi báo xong. Checker xác nhận tick bằng trace RT.
-static int
-spawn_at_deadline(void)
-{
-  enum { period = 6 };
-  int pid = fork();
-
-  if (pid != 0)
-    return pid;
-
-  // Bắt đầu ngay sau một tick để giảm khả năng syscall đăng ký lệch tick.
-  if (pause(1) != 0 || sched_setdeadline(period, 2) != 0 ||
-      pause(period) != 0 || rt_job_done() != 0)
-    exit(1);
-
-  exit(0);
-}
-
 // Tạo workload cố ý kéo dài để xuất hiện budget hết và deadline miss.
 static int
 spawn_overrun(void)
@@ -315,13 +299,8 @@ spawn_overrun(void)
 
   // Hai job liên tiếp của cùng PID phải tạo hai lần tăng counter.
   for (int job = 0; job < 2; job++) {
-    uint start = uptime();
-
-    // Ít nhất ba chu kỳ thời gian; mỗi job phải đi qua nhiều refill.
-    while ((uint)(uptime() - start) < 18) {
-      for (volatile int n = 0; n < 10000000; n++) {
-      }
-    }
+    // Stay unfinished across three periods, with bounded polling.
+    run_elapsed(18);
 
     if (rt_job_done() != 0)
       exit(1);
@@ -393,11 +372,6 @@ run_once(void)
       workers_ok = 0;
   }
 
-  int boundary_pid = spawn_at_deadline();
-
-  if (boundary_pid < 0 || !wait_success())
-    workers_ok = 0;
-
   // Dừng trước khi đọc để các bản ghi không thay đổi.
   int count = rt_trace_ctl(RT_TRACE_STOP);
   int lost = rt_trace_ctl(RT_TRACE_LOST);
@@ -445,8 +419,8 @@ run_once(void)
   // Mỗi tiến trình định kỳ có bốn release:
   // release đầu và ba release sau ba lần rt_job_done.
   // Workload quá thời gian có ba release sau hai lần hoàn thành.
-  // Ca biên thêm hai release. Tổng cộng là 4 + 4 + 3 + 2 = 13.
-  ok &= report("release", checks.release && checks.releases == 13);
+  // Boundary-at-D transitions are tested by scripts/test_rt_kernel.py.
+  ok &= report("release", checks.release && checks.releases == 11);
 
   ok &= report("budget transitions",
                checks.budget && checks.ticks > 0 && checks.budget_zeros > 0);
@@ -455,8 +429,8 @@ run_once(void)
                checks.dispatch && checks.dispatches > 0);
 
   // Hai tiến trình đầu hoàn thành ba lần mỗi tiến trình.
-  // Tiến trình quá thời gian hoàn thành hai lần, ca biên thêm một lần.
-  ok &= report("completion", checks.completion && checks.completes == 9);
+  // The overrun process completes two jobs.
+  ok &= report("completion", checks.completion && checks.completes == 8);
 
   ok &= report("deadline miss and carry-over",
                checks.carry && checks.misses > 0 && checks.refills > 0);
@@ -464,18 +438,11 @@ run_once(void)
   struct tracked_job *a = find_job(normal_a);
   struct tracked_job *b = find_job(normal_b);
   struct tracked_job *late = find_job(overrun_pid);
-  struct tracked_job *boundary = find_job(boundary_pid);
 
   ok &=
     report("normal jobs have zero misses",
            a && b && a->seen && b->seen && a->misses == 0 && b->misses == 0);
-  ok &= report("completion at deadline has zero misses",
-               boundary && boundary->deadline_completes == 1 &&
-                 boundary->misses == 0);
-  ok &= report("next release after deadline completion",
-               boundary && boundary->boundary_followups == 1 &&
-                 boundary->boundary_releases_ok == 1 &&
-                 !boundary->awaiting_boundary_release);
+  printf("BOUNDARY AT D: covered by the host production-C test\n");
   ok &= report("miss occurs after deadline",
                checks.miss_deadline && checks.misses == 2);
   ok &= report("cumulative miss counter",

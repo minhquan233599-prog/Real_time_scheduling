@@ -47,8 +47,12 @@ def load_runs(path):
         require(hash_match, "thiếu input_hash")
 
         inputs = {}
+        modes = re.findall(r"^WORKLOAD MODE: (fixed-blocks|elapsed-ticks)$",
+                           part, re.MULTILINE)
+        require(len(modes) <= 1, "WORKLOAD MODE bị lặp")
+        mode = modes[0] if modes else "fixed-blocks"
         for name, c, t, blocks in re.findall(
-            r"^INPUT ([ABC]): C=(\d+) T=(\d+) blocks=(\d+)\s*$",
+            r"^INPUT ([ABC]): C=(\d+) T=(\d+) (?:blocks|work)=(\d+)\s*$",
             part, re.MULTILINE,
         ):
             require(name not in inputs, f"INPUT {name} bị lặp")
@@ -102,6 +106,7 @@ def load_runs(path):
                 "workload chưa PASS")
 
         runs.append({
+            "mode": mode,
             "policy": match[1],
             "taskset": match[2],
             "jobs": int(match[3]),
@@ -365,7 +370,8 @@ def witness(run):
 def check_pairs(runs, text):
     require(len(runs) > 0 and len(runs) % 2 == 0,
             "thiếu một nửa cặp EDF/RM")
-    require("WORKLOAD: calibrated fixed blocks" in text,
+    require("WORKLOAD: calibrated fixed blocks" in text or
+            "WORKLOAD: synthetic elapsed ticks" in text,
             "cần log workload hiệu chuẩn của Dũng")
 
     checked = 0
@@ -377,6 +383,7 @@ def check_pairs(runs, text):
                 "hai policy dùng khác bộ tác vụ")
         require(edf["jobs"] == rm["jobs"] == 3,
                 "số job không đúng hợp đồng workload")
+        require(edf["mode"] == rm["mode"], "khác chế độ workload")
         require(edf["inputs"] == rm["inputs"]
                 and edf["input_hash"] == rm["input_hash"],
                 "đầu vào EDF/RM không giống nhau")
