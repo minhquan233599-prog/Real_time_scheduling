@@ -1,3 +1,4 @@
+#ifndef RT_HOST_TEST
 #include "types.h"
 #include "param.h"
 #include "riscv.h"
@@ -5,6 +6,8 @@
 #include "proc.h"
 #include "defs.h"
 #include "rttrace.h"
+
+#endif
 
 // Bên gọi đang giữ rt_lock; không lấy p->lock ở đây.
 static void
@@ -90,8 +93,8 @@ rt_clock_tick(void)
     int unfinished =
       p->rt.job_state == RT_JOB_READY || p->rt.job_state == RT_JOB_THROTTLED;
 
-    // Mỗi job chỉ ghi nhận một lần trễ deadline.
-    if (unfinished && rt_now >= p->rt.deadline && !p->rt.miss_reported) {
+    // Job vẫn có thể hoàn thành trong tick deadline. Chốt miss ở tick sau.
+    if (unfinished && rt_now > p->rt.deadline && !p->rt.miss_reported) {
       p->rt.deadline_misses++;
       p->rt.miss_reported = 1;
       // Ghi ngay sau khi cập nhật bộ đếm miss.
@@ -133,10 +136,19 @@ rt_finish_current_job(void)
     return -1;
   }
 
+  // Hoàn thành đúng D: giữ lại lần release đến hạn tại D.
+  int at_deadline = rt_now == p->rt.deadline && !p->rt.miss_reported;
+  if (at_deadline)
+    p->rt.next_release = p->rt.deadline;
+
   p->rt.job_state = RT_JOB_COMPLETE;
   p->rt.remaining = 0;
-  // Ghi trạng thái sau khi job đã được đánh dấu hoàn thành.
   rt_trace_emit_locked(p, RT_EV_COMPLETE, 0);
+
+  // Ghi completion của job cũ trước khi tạo job mới.
+  if (at_deadline)
+    rt_release_locked(p, rt_now);
+
   release(&rt_lock);
   return 0;
 }

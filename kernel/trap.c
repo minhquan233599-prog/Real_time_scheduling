@@ -178,7 +178,7 @@ clockintr()
   }
 
   // Giữ chu kỳ timer của baseline, khoảng 0,1 giây mỗi tick.
-  w_stimecmp(r_time() + 1000000);
+  w_stimecmp(r_time() + TIMER_INTERVAL);
 }
 // check if it's an external interrupt or software interrupt,
 // and handle it.
