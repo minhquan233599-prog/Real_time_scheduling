@@ -1,7 +1,10 @@
 #include "kernel/types.h"
+#include "kernel/param.h"
 #include "kernel/rttrace.h"
 #include "user/user.h"
 #include "kernel/riscv.h"
+#include "kernel/schedpolicy.h"
+#include "user/rt_workload.h"
 
 #define MAX_TRACKED 8
 
@@ -16,6 +19,14 @@ struct tracked_job {
   int period;
   int runtime;
 
+  uint64 misses;
+  int deadline_completes;
+  int awaiting_boundary_release;
+  int boundary_followups;
+  int boundary_releases_ok;
+  int late_completes;
+  int refills;
+
   uint64 job_id;
   uint64 release;
   uint64 deadline;
@@ -29,6 +40,8 @@ struct check_results {
   int dispatch;
   int completion;
   int carry;
+  int miss_counter;
+  int miss_deadline;
 
   int releases;
   int ticks;
@@ -87,6 +100,14 @@ check_event(struct rt_trace_event *e, int index)
     return;
   }
 
+  // Counter tích lũy theo tiến trình, chỉ tăng tại sự kiện MISS.
+  uint64 expected_misses = s->misses;
+  if (e->type == RT_EV_MISS)
+    expected_misses++;
+  if (e->misses != expected_misses)
+    checks.miss_counter = 0;
+  s->misses = expected_misses;
+
   if (e->type == RT_EV_RELEASE) {
     checks.releases++;
 
@@ -98,6 +119,21 @@ check_event(struct rt_trace_event *e, int index)
       checks.release = 0;
 
     if (s->seen) {
+      // Completion at D must not silently skip the release due at D.
+      // Use the old deadline, not next_release (which REFILL can advance).
+      if (s->awaiting_boundary_release) {
+        int on_time = s->complete && e->job_id == s->job_id + 1 &&
+                      e->release == s->deadline && e->tick == s->deadline &&
+                      e->misses == 0;
+        s->boundary_followups++;
+        s->boundary_releases_ok += on_time;
+        s->awaiting_boundary_release = 0;
+        printf("BOUNDARY pid=%d completed_job=%d expected_release=%d "
+               "next_job=%d actual_release=%d tick=%d: %s\n",
+               e->pid, (int)s->job_id, (int)s->deadline, (int)e->job_id,
+               (int)e->release, (int)e->tick, on_time ? "PASS" : "FAIL");
+      }
+
       // Job mới chỉ được tạo sau khi job trước đã hoàn thành.
       // Mốc release phải theo chu kỳ đã lưu.
       if (!s->complete || e->job_id != s->job_id + 1 ||
@@ -112,6 +148,7 @@ check_event(struct rt_trace_event *e, int index)
     s->complete = 0;
     s->miss_seen = 0;
 
+    s->refills = 0;
     s->budget = e->remaining;
     s->period = e->period;
     s->runtime = e->runtime;
@@ -174,6 +211,18 @@ check_event(struct rt_trace_event *e, int index)
     if (s->complete || e->remaining != 0)
       checks.completion = 0;
 
+    if (s->miss_seen) {
+      // Mỗi job thử nghiệm phải tồn tại qua ít nhất hai lần refill.
+      if (s->refills < 2)
+        checks.carry = 0;
+      s->late_completes++;
+    } else if (e->tick == s->deadline) {
+      s->deadline_completes++;
+      s->awaiting_boundary_release = 1;
+    } else if (e->tick > s->deadline) {
+      checks.completion = 0;
+    }
+
     s->complete = 1;
     s->budget = 0;
     s->next_release = e->next_release;
@@ -181,9 +230,11 @@ check_event(struct rt_trace_event *e, int index)
 
   case RT_EV_MISS:
     checks.misses++;
+    if (e->tick != e->deadline + 1)
+      checks.miss_deadline = 0;
 
     // Không đếm lặp miss của cùng một job.
-    if (s->complete || s->miss_seen || e->tick < e->deadline)
+    if (s->complete || s->miss_seen)
       checks.carry = 0;
 
     s->miss_seen = 1;
@@ -191,10 +242,11 @@ check_event(struct rt_trace_event *e, int index)
 
   case RT_EV_REFILL:
     checks.refills++;
+    s->refills++;
 
     // Cấp budget tại mốc chu kỳ, không đổi job đang dang dở.
-    if (s->complete || !s->miss_seen || e->tick != s->next_release ||
-        e->remaining != s->runtime ||
+    if (s->complete || (e->tick > s->deadline && !s->miss_seen) ||
+        e->tick != s->next_release || e->remaining != s->runtime ||
         e->next_release != s->next_release + (uint64)s->period)
       checks.carry = 0;
 
@@ -245,16 +297,14 @@ spawn_overrun(void)
   if (sched_setdeadline(6, 1) != 0)
     exit(1);
 
-  uint start = uptime();
+  // Hai job liên tiếp của cùng PID phải tạo hai lần tăng counter.
+  for (int job = 0; job < 2; job++) {
+    // Stay unfinished across three periods, with bounded polling.
+    run_elapsed(18);
 
-  // Giữ job chưa hoàn thành qua nhiều mốc chu kỳ.
-  while ((uint)(uptime() - start) < 18) {
-    for (volatile int n = 0; n < 10000000; n++) {
-    }
+    if (rt_job_done() != 0)
+      exit(1);
   }
-
-  if (rt_job_done() != 0)
-    exit(1);
 
   exit(0);
 }
@@ -281,6 +331,8 @@ run_once(void)
   checks.dispatch = 1;
   checks.completion = 1;
   checks.carry = 1;
+  checks.miss_counter = 1;
+  checks.miss_deadline = 1;
 
   if (rt_trace_ctl(RT_TRACE_START) != 0) {
     printf("CHECK trace start: FAIL\n");
@@ -291,12 +343,14 @@ run_once(void)
   int children = 0;
 
   int pid = spawn_periodic(8);
+  int normal_a = pid;
   if (pid < 0)
     workers_ok = 0;
   else
     children++;
 
   pid = spawn_periodic(12);
+  int normal_b = pid;
   if (pid < 0)
     workers_ok = 0;
   else
@@ -309,6 +363,7 @@ run_once(void)
   }
 
   pid = spawn_overrun();
+  int overrun_pid = pid;
 
   if (pid < 0) {
     workers_ok = 0;
@@ -334,11 +389,11 @@ run_once(void)
       // In dữ liệu sau khi đã dừng trace để tìm bản ghi sai.
       // Ép về int chỉ để đọc các giá trị nhỏ trong lượt test ngắn này.
       printf("TRACE i=%d type=%d cpu=%d pid=%d job=%d tick=%d "
-             "r=%d d=%d next=%d C=%d rem=%d kr=%d aux=%d\n",
+             "r=%d d=%d next=%d C=%d rem=%d kr=%d aux=%d misses=%d\n",
              i, event.type, event.cpu, event.pid, (int)event.job_id,
              (int)event.tick, (int)event.release, (int)event.deadline,
              (int)event.next_release, event.runtime, event.remaining,
-             event.kernel_resume, event.aux);
+             event.kernel_resume, event.aux, (int)event.misses);
 
       check_event(&event, i);
     }
@@ -363,9 +418,9 @@ run_once(void)
 
   // Mỗi tiến trình định kỳ có bốn release:
   // release đầu và ba release sau ba lần rt_job_done.
-  // Workload quá thời gian có hai release.
-  // Tổng cộng phải có 4 + 4 + 2 = 10.
-  ok &= report("release", checks.release && checks.releases == 10);
+  // Workload quá thời gian có ba release sau hai lần hoàn thành.
+  // Boundary-at-D transitions are tested by scripts/test_rt_kernel.py.
+  ok &= report("release", checks.release && checks.releases == 11);
 
   ok &= report("budget transitions",
                checks.budget && checks.ticks > 0 && checks.budget_zeros > 0);
@@ -374,11 +429,27 @@ run_once(void)
                checks.dispatch && checks.dispatches > 0);
 
   // Hai tiến trình đầu hoàn thành ba lần mỗi tiến trình.
-  // Tiến trình quá thời gian hoàn thành một lần.
-  ok &= report("completion", checks.completion && checks.completes == 7);
+  // The overrun process completes two jobs.
+  ok &= report("completion", checks.completion && checks.completes == 8);
 
   ok &= report("deadline miss and carry-over",
                checks.carry && checks.misses > 0 && checks.refills > 0);
+
+  struct tracked_job *a = find_job(normal_a);
+  struct tracked_job *b = find_job(normal_b);
+  struct tracked_job *late = find_job(overrun_pid);
+
+  ok &=
+    report("normal jobs have zero misses",
+           a && b && a->seen && b->seen && a->misses == 0 && b->misses == 0);
+  printf("BOUNDARY AT D: covered by the host production-C test\n");
+  ok &= report("miss occurs after deadline",
+               checks.miss_deadline && checks.misses == 2);
+  ok &= report("cumulative miss counter",
+               checks.miss_counter && checks.misses == 2);
+  ok &= report("two late jobs counted once each", late && late->misses == 2 &&
+                                                    late->late_completes == 2 &&
+                                                    checks.carry);
 
   return ok;
 }
@@ -420,10 +491,17 @@ main(int argc, char *argv[])
     exit(1);
   }
 
+  int saved_policy = sched_getpolicy();
+  if (saved_policy < 0 || sched_setpolicy(SCHED_EDF) != 0) {
+    printf("W4 SUITE: FAIL (select EDF)\n");
+    exit(1);
+  }
+
   // Đo RAM trước toàn bộ các lượt kiểm thử.
   int pages_before = countfree();
 
   if (pages_before <= 0) {
+    sched_setpolicy(saved_policy);
     printf("FREE PAGES: FAIL (initial measurement failed)\n");
     printf("W4 SUITE: FAIL\n");
     exit(1);
@@ -445,7 +523,9 @@ main(int argc, char *argv[])
 
   int pages_after = countfree();
   int pages_ok = pages_after >= pages_before;
-  int all_ok = passed == runs && pages_ok;
+  int policy_ok = sched_setpolicy(saved_policy) == 0;
+  report("restore policy", policy_ok);
+  int all_ok = passed == runs && pages_ok && policy_ok;
 
   printf("\nW4 RESULT: %d/%d %s\n", passed, runs,
          passed == runs ? "PASS" : "FAIL");
