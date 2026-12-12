@@ -62,7 +62,7 @@ timerinit()
   w_mcounteren(r_mcounteren() | 2);
 
   // Allow user workloads to read the time counter without a syscall.
-  asm volatile("csrw scounteren, %0" : : "r" (2UL));
+  asm volatile("csrw scounteren, %0" : : "r"(2UL));
 
   // ask for the very first timer interrupt.
   w_stimecmp(r_time() + TIMER_INTERVAL);
