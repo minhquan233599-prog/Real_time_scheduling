@@ -9,7 +9,7 @@ from datetime import datetime
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LOG_DIR = ROOT / "docs/week4/logs"
+LOG_DIR = ROOT / "docs/week7/logs"
 
 # Cấu trúc ảnh đĩa của bản xv6 nhóm đang dùng.
 BLOCK_SIZE = 1024
@@ -64,9 +64,11 @@ def main():
     )
     parser.add_argument("--cpus", type=int, choices=(1, 4), required=True)
     parser.add_argument("--phase", choices=("before", "after"), required=True)
+    parser.add_argument("--log-dir", type=Path, default=LOG_DIR)
     args = parser.parse_args()
 
-    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    log_dir = args.log_dir
+    log_dir.mkdir(parents=True, exist_ok=True)
 
     free, superblock = count_free_inodes(ROOT / "fs.img")
 
@@ -83,31 +85,31 @@ def main():
     before = None
 
     if args.phase == "after":
-        before_path = LOG_DIR / f"inodes-cpus{args.cpus}-before.json"
+        before_path = log_dir / f"inodes-cpus{args.cpus}-before.json"
         before = json.loads(before_path.read_text())
 
         if before["superblock"] != superblock:
             raise ValueError("Cấu trúc ảnh đĩa trước/sau không khớp")
 
-    path = LOG_DIR / f"inodes-cpus{args.cpus}-{args.phase}.json"
+    path = log_dir / f"inodes-cpus{args.cpus}-{args.phase}.json"
     path.write_text(
         json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n"
     )
 
     print(f"CPUS={args.cpus} {args.phase}: FREE INODES={free}")
-    print(f"Đã lưu: {path.relative_to(ROOT)}")
+    print(f"Đã lưu: {path}")
 
     if before is not None:
         old = before["free_inodes"]
 
-        # Bộ rt_w4test không tạo file: kỳ vọng số inode không đổi.
+        # Suite RT không để lại file: kỳ vọng số inode không đổi.
         ok = free == old
         result = (
             f"INODES CPUS={args.cpus}: before={old} after={free} "
             f"[{'PASS' if ok else 'FAIL'}]"
         )
 
-        summary = LOG_DIR / f"inodes-cpus{args.cpus}-result.txt"
+        summary = log_dir / f"inodes-cpus{args.cpus}-result.txt"
         summary.write_text(result + "\n")
         print(result)
 

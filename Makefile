@@ -223,3 +223,7 @@ fmt:
 .PHONY: test-rt-state
 test-rt-state:
 	python3 scripts/test_rt_kernel.py
+
+.PHONY: test
+test:
+	+bash scripts/test_inodes.sh

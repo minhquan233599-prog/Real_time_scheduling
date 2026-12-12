@@ -27,7 +27,7 @@ class QEMU(object):
         q = ["make", "qemu"]
         self.proc = subprocess.Popen(q, stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE,
-                                      stderr=subprocess.STDOUT)
+                                      stderr=subprocess.STDOUT, start_new_session=True)
         os.set_blocking(self.proc.stdout.fileno(), False)
         self.output = ""
         self.outbytes = bytearray()
@@ -71,7 +71,13 @@ class QEMU(object):
         os.kill(kids[0], signal.SIGKILL)
 
     def stop(self):
-        self.proc.terminate()
+        if self.proc.poll() is None:
+            os.killpg(self.proc.pid, signal.SIGTERM)
+            try:
+                self.proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                os.killpg(self.proc.pid, signal.SIGKILL)
+                self.proc.wait()
 
     def read(self):
         while True:
@@ -206,6 +212,144 @@ def test_usertests(test=""):
     q.cmd("usertests" + opt + "\n")
     q.monitor('^ALL TESTS PASSED', progress='test', timeout=timeout)
     q.stop()
+
+def test_rt_week7():
+    from pathlib import Path
+
+    cpus = os.environ.get("CPUS", "3")
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    default_log = f"docs/week7/logs/run-{stamp}-{os.getpid()}/cpus{cpus}.log"
+    log = Path(os.environ.get("RT_SUITE_LOG", default_log))
+    print(f"LOG: {log}", flush=True)
+    run([sys.executable, "scripts/test_rt_kernel.py"], check=True)
+    log.parent.mkdir(parents=True, exist_ok=True)
+
+    admissions = [
+        (1, 7, 4, -4),
+        (0, 7, 4, 0),
+        (0, 10, 6, 0),
+        (1, 10, 6, 0),
+        (0, 10, 7, -2),
+        (1, 10, 7, -2),
+        (0, 0, 1, -1),
+        (1, 5, 0, -1),
+        (1, 5, 6, -1),
+        (0, 5, 3, 0),
+        (1, 5, 3, 0),
+        (1, 2147483647, 16, 0),
+    ]
+
+    q = QEMU()
+
+    def wait_for_prompt(offset, timeout, progress=False):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            q.read()
+            if progress:
+                q.progress(
+                    r"^(W4 RUN \d+:|"
+                    r"RUN \d+:|"
+                    r"EDF RUN \d+:|"
+                    r"RM RUN \d+:|"
+                    r"POLICY RUN \d+:|"
+                    r"(RM )?BENCH SAMPLE|"
+                    r"(RM )?BENCH SUMMARY)"
+                )
+            output = q.output[offset:]
+            if q.proc.poll() is not None or re.search(
+                r"(?m)^panic:", output
+            ):
+                raise RuntimeError(
+                    "QEMU stopped before returning to the shell"
+                )
+            if re.search(r"(?m)^\$ *\Z", output):
+                return output
+            time.sleep(0.05)
+        raise RuntimeError("Timed out waiting for the xv6 shell")
+
+    def run_case(label, command, *expected):
+        print(f"[RUN] {label}", flush=True)
+        offset = len(q.output)
+        q.reported = offset
+        q.cmd(command + "\n")
+        output = wait_for_prompt(
+            offset, timeout=300, progress=True
+        )
+        if not all(re.search(pattern, output) for pattern in expected):
+            print(f"[FAIL] {label}", flush=True)
+            raise RuntimeError(
+                f"{label} FAIL ({command}). See {log}"
+            )
+        print(f"[PASS] {label}", flush=True)
+        return output
+
+    def page_snapshot(phase):
+        pattern = r"(?m)^PAGE SNAPSHOT: free=(\d+) \[PASS\]"
+        output = run_case(f"FREE PAGES {phase.upper()}", "rt_rmtest pages", pattern)
+        free = int(re.search(pattern, output).group(1))
+        print(f"CPUS={cpus} {phase}: FREE PAGES={free}", flush=True)
+        return free
+
+    page_result = ""
+    try:
+        wait_for_prompt(0, timeout=120)
+        pages_before = page_snapshot("before")
+
+        for index, args in enumerate(admissions, start=1):
+            command = "rt_admitprobe " + " ".join(map(str, args))
+            run_case(
+                f"T{index:02}",
+                command,
+                r"CHECK B admission: .*\[PASS\]",
+                r"CHECK A registration: .*\[PASS\]",
+            )
+
+        run_case(
+            "T13–T19",
+            "rt_w4test 10",
+            r"W4 RESULT: 10/10 PASS",
+            r"W4 SUITE: PASS",
+        )
+
+        for workload in ("safe", "compare"):
+            run_case(
+                workload.upper(),
+                f"rt_compare {workload}",
+                r"PAIRED WORKLOAD RESULT: PASS",
+            )
+
+        pages_after = page_snapshot("after")
+        pages_ok = pages_after >= pages_before
+        page_result = (
+            f"FREE PAGES CPUS={cpus}: before={pages_before} after={pages_after} "
+            f"[{'PASS' if pages_ok else 'FAIL'}]"
+        )
+        print(page_result, flush=True)
+        if not pages_ok:
+            raise RuntimeError(f"Free pages decreased during Week 7 suite. See {log}")
+    finally:
+        q.read()
+        if q.proc.poll() is None:
+            try:
+                q.cmd(b"\x01x")
+                q.proc.wait(timeout=5)
+            except (BrokenPipeError, subprocess.TimeoutExpired):
+                q.stop()
+        q.read()
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+        dirty = os.environ.get("RT_SUITE_DIRTY")
+        if dirty is None:
+            status = subprocess.check_output(["git", "status", "--porcelain"], text=True)
+            dirty = str(bool(status))
+        metadata = f"COMMIT={commit} DIRTY={dirty} CPUS={cpus}\n"
+        resource_summary = f"\n{page_result}\n" if page_result else ""
+        log.write_text(metadata + q.output + resource_summary, encoding="utf-8")
+
+    run(
+        [sys.executable, "scripts/check_rt_order.py", str(log)],
+        check=True,
+    )
+    print(f"T20–T25 PASS. Week 7 suite CPUS={cpus} PASS. Log: {log}")
 
 def main():
     print(args)
