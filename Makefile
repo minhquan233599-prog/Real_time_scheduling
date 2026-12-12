@@ -219,3 +219,7 @@ check-qemu-version:
 .PHONY: fmt
 fmt:
 	clang-format -i $(wildcard kernel/*.[ch] user/*.[ch] mkfs/*.c)
+
+.PHONY: test-rt-state
+test-rt-state:
+	python3 scripts/test_rt_kernel.py
