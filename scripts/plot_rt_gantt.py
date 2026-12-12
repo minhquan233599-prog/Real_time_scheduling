@@ -23,7 +23,7 @@ def draw(run, path):
            '<rect width="100%" height="100%" fill="white"/>',
            '<g font-family="sans-serif" font-size="13" fill="#172033">',
            f'<text x="25" y="28" font-size="20">XV6 {run["policy"].upper()} — {run["taskset"]} — sampled CPU timeline</text>',
-           f'<text x="25" y="50">Input hash: {html.escape(run["input_hash"])}; origin tick: {origin}; unit: kernel tick</text>']
+           f'<text x="25" y="50">Input hash: {html.escape(run["input_hash"])}; origin tick: {origin}; unit: kernel tick; mode: {run["mode"]}</text>']
     for name in "ABC":
         out += [f'<text x="20" y="{y[name] + 17}">Task {name}</text>',
                 f'<line x1="{left}" y1="{y[name] + 30}" x2="{width-right}" y2="{y[name]+30}" stroke="#cbd5e1"/>']
