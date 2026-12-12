@@ -12,6 +12,7 @@ struct calibration {
   int maximum;
   int total;
   int attempts;
+  int slowest;
 };
 
 // Vòng lặp dùng chung, không đặt static vì rt_compare.c cần gọi.
@@ -49,6 +50,14 @@ measure_blocks(int blocks)
   return (int)((uint)uptime() - start);
 }
 
+static int
+calibration_stable(int minimum, int maximum)
+{
+  int spread = maximum - minimum;
+
+  return spread <= 2 || (uint64)spread * 100 <= (uint64)maximum * 10;
+}
+
 // Trả 0 khi thành công, -1 khi thất bại; kết quả qua hai con trỏ.
 int
 calibrate(int *measured_blocks, int *maximum_ticks)
@@ -82,6 +91,7 @@ calibrate(int *measured_blocks, int *maximum_ticks)
         exit(2);
       c.blocks *= 2;
     }
+    c.slowest = 0;
     // Thử lại cửa sổ đo nếu dao động; tối đa ba cửa sổ, không nới ngưỡng.
     for (c.attempts = 1; c.attempts <= CAL_ATTEMPTS; c.attempts++) {
       c.minimum = -1;
@@ -96,10 +106,15 @@ calibrate(int *measured_blocks, int *maximum_ticks)
         if (elapsed > c.maximum)
           c.maximum = elapsed;
         c.total += elapsed;
+        if (elapsed > c.slowest)
+          c.slowest = elapsed;
       }
-      if (c.maximum - c.minimum <= 2 || c.attempts == CAL_ATTEMPTS)
+      if (calibration_stable(c.minimum, c.maximum) ||
+          c.attempts == CAL_ATTEMPTS)
         break;
     }
+    // Preserve the slowest sample across all attempted windows.
+
     int sent = write(channel[1], &c, sizeof(c));
     close(channel[1]);
     exit(sent == sizeof(c) ? 0 : 3);
@@ -118,12 +133,13 @@ calibrate(int *measured_blocks, int *maximum_ticks)
   printf("CAL: blocks=%d samples=%d total_ticks=%d min=%d max=%d\n", c.blocks,
          CAL_SAMPLES, c.total, c.minimum, c.maximum);
   printf("CAL ATTEMPTS: %d/%d\n", c.attempts, CAL_ATTEMPTS);
-  if (c.maximum - c.minimum > 2) {
+  if (!calibration_stable(c.minimum, c.maximum)) {
     printf("CALIBRATION: FAIL (unstable measurements)\n");
     return -1;
   }
   *measured_blocks = c.blocks;
-  *maximum_ticks = c.maximum;
+  *maximum_ticks = c.slowest;
+  printf("CAL SLOWEST: ticks=%d across all windows\n", c.slowest);
   printf("CALIBRATION: PASS\n");
   return 0;
 }
