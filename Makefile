@@ -227,3 +227,35 @@ test-rt-state:
 .PHONY: test
 test:
 	+bash scripts/test_inodes.sh
+
+.PHONY: test-repeat
+
+test-repeat:
+	@failed=0; \
+	for run in 1 2 3 4 5 6 7 8 9 10; do \
+		printf '\n=== make test %s/10 ===\n' "$$run"; \
+		if $(MAKE) test; then \
+			printf '[PASS] Lượt %s/10\n' "$$run"; \
+		else \
+			printf '[FAIL] Lượt %s/10\n' "$$run"; \
+			failed=1; \
+		fi; \
+	done; \
+	exit "$$failed"
+
+.PHONY: test-repeat
+
+.PHONY: benchmark
+benchmark:
+	@bash -eu -o pipefail -c '\
+		candidate=$$(git rev-parse --verify HEAD); \
+		mkdir -p docs/week7/benchmark; \
+		log_dir=$$(mktemp -d "docs/week7/benchmark/run-$$(date +%Y%m%d-%H%M%S)-XXXXXX"); \
+		printf "BENCHMARK LOG DIR: %s\n" "$$log_dir"; \
+		for cpus in 1 4; do \
+			out="$$log_dir/cpus$$cpus"; \
+			mkdir -p "$$out"; \
+			printf "\n[RUN] Benchmark CPUS=%s\n" "$$cpus"; \
+			python3 -u scripts/benchmark_stock.py --candidate "$$candidate" \
+				--cpus "$$cpus" --out "$$out" 2>&1 | tee "$$out/summary.log"; \
+		done'

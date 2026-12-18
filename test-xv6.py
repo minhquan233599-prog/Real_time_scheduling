@@ -239,6 +239,21 @@ def test_rt_week7():
         (1, 2147483647, 16, 0),
     ]
 
+    admission_names = [ 
+        "Reject task set under policy 1",
+        "Accept the same task set under policy 0",
+        "Accept utilization of 1 under policy 0",
+        "Accept utilization of 1 under policy 1",
+        "Reject overload under policy 0",
+        "Reject overload under policy 1",
+        "Reject a zero period",
+        "Reject a zero budget",
+        "Reject a budget greater than the period",
+        "Accept equal periods at full utilization under policy 0",
+        "Accept equal periods at full utilization under policy 1",
+        "Accept a period of INT_MAX",
+    ]
+
     q = QEMU()
 
     def wait_for_prompt(offset, timeout, progress=False):
@@ -266,8 +281,7 @@ def test_rt_week7():
                 return output
             time.sleep(0.05)
         raise RuntimeError("Timed out waiting for the xv6 shell")
-
-    def run_case(label, command, *expected):
+    def run_case(label, command, *expected, w4_checks = ()):
         print(f"[RUN] {label}", flush=True)
         offset = len(q.output)
         q.reported = offset
@@ -275,6 +289,16 @@ def test_rt_week7():
         output = wait_for_prompt(
             offset, timeout=300, progress=True
         )
+        for test_id, name, check in w4_checks:
+            results = re.findall(
+                rf"(?m)^CHECK {re.escape(check)}: (PASS|FAIL)\r?$", output
+            )
+            status = "PASS" if results == ["PASS"] * 10 else "FAIL"
+            print(
+                f"[{status}] {test_id} | {name} "
+                f"({results.count('PASS')}/10)",
+                flush=True,
+            )        
         if not all(re.search(pattern, output) for pattern in expected):
             print(f"[FAIL] {label}", flush=True)
             raise RuntimeError(
@@ -292,23 +316,42 @@ def test_rt_week7():
 
     page_result = ""
     try:
-        wait_for_prompt(0, timeout=120)
+        boot_label = "T00 | Boot xv6 and reach the shell prompt"
+        print(f"[RUN] {boot_label}", flush=True)
+        try:
+            wait_for_prompt(0, timeout=120)
+        except RuntimeError:
+            print(f"[FAIL] {boot_label}", flush=True)
+            raise
+        print(f"[PASS] {boot_label}", flush=True)
+
         pages_before = page_snapshot("before")
 
         for index, args in enumerate(admissions, start=1):
             command = "rt_admitprobe " + " ".join(map(str, args))
             run_case(
-                f"T{index:02}",
+                f"T{index:02} - {admission_names[index-1]}",
                 command,
                 r"CHECK B admission: .*\[PASS\]",
                 r"CHECK A registration: .*\[PASS\]",
             )
 
         run_case(
-            "T13–T19",
+            "W4 stress suite",
             "rt_w4test 10",
             r"W4 RESULT: 10/10 PASS",
             r"W4 SUITE: PASS",
+            w4_checks=(
+                ("T13", "Release jobs on schedule", "release"),
+                ("T14", "Consume budget and reach zero", "budget transitions"),
+                ("T15", "Complete normal jobs without deadline misses",
+                 "normal jobs have zero misses"),
+                ("T17", "Record a miss at D+1", "miss occurs after deadline"),
+                ("T18", "Carry an unfinished job across a refill",
+                 "deadline miss and carry-over"),
+                ("T19", "Count each late job once",
+                 "two late jobs counted once each"),
+            ),
         )
 
         for workload in ("safe", "compare"):

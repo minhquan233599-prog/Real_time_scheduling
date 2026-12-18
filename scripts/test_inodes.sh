@@ -49,7 +49,7 @@ run_regression() {
     shift 2
 
     printf '\n[RUN] %s\n' "$label"
-    if "$@" 2>&1 | tee "$log_dir/$log_name"; then
+    if "$@" >"$log_dir/$log_name" 2>&1; then
         result=PASS
     else
         result=FAIL

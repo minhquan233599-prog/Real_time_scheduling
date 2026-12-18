@@ -366,6 +366,14 @@ def witness(run):
         "chưa chứng minh lựa chọn khác nhau"
     )
 
+def run_named_check(label, check, run):
+    try:
+        result = check(run)
+    except (ValueError, KeyError):
+        print(f"[FAIL] {label}")
+        raise
+    print(f"[PASS] {label}")
+    return result
 
 def check_pairs(runs, text):
     require(len(runs) > 0 and len(runs) % 2 == 0,
@@ -393,15 +401,22 @@ def check_pairs(runs, text):
                 "cặp workload chưa PASS")
 
         print(f'\nPAIR {i // 2 + 1}: {edf["taskset"].upper()}')
-        validate_trace(edf)
-        validate_trace(rm)
-
         if edf["taskset"] == "safe":
+            run_named_check("T20 | SAFE EDF trace and zero misses",
+                            validate_trace, edf)
+            run_named_check("T21 | SAFE RM trace and zero misses",
+                            validate_trace, rm)
             print("SAFE TRACE: PASS")
             continue
 
-        edf_choice = witness(edf)
-        rm_choice = witness(rm)
+        run_named_check("T22 | COMPARE EDF trace and zero misses",
+                        validate_trace, edf)
+        run_named_check("T23 | COMPARE RM trace and zero misses",
+                        validate_trace, rm)
+        edf_choice = run_named_check("T24 | EDF selects C1 before B2",
+                                     witness, edf)
+        rm_choice = run_named_check("T25 | RM selects B2 before C1",
+                                    witness, rm)
         require(edf_choice != rm_choice,
                 "chưa quan sát được hai lựa chọn khác nhau")
         checked += 1
