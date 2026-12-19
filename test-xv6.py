@@ -390,7 +390,6 @@ def test_rt_week7():
                 r"PAIRED WORKLOAD RESULT: PASS",
             )
 
-        pages_after = page_snapshot("after")
         run_case(
             "Trace syscall error handling",
             "rt_tracetest",
@@ -402,6 +401,7 @@ def test_rt_week7():
             r"(?m)^\[PASS\] T33 \|",
             r"(?m)^TRACE SUITE: PASS\r?$",
         )        
+        pages_after = page_snapshot("after")
         pages_ok = pages_after >= pages_before
         page_result = (
             f"FREE PAGES CPUS={cpus}: before={pages_before} after={pages_after} "
