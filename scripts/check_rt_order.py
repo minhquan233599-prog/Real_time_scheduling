@@ -423,13 +423,9 @@ def check_pairs(runs, text):
                 "chưa quan sát được hai lựa chọn khác nhau")
         checked += 1
 
-    require(checked > 0, "cần ít nhất một cặp COMPARE để kiểm tra thứ tự")
+    require(safe_checked > 0, "Missing SAFE workload")
+    require(checked > 0, "Missing COMPARE workload")
     print(f"\nORDER COMPARISON: {checked} compare pair(s) PASS")
-    require(safe_checked > 0,
-        "Missing SAFE workload")
-
-    require(checked > 0,
-        "Missing COMPARE workload")
 
 
 def main():

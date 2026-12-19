@@ -267,9 +267,9 @@ def test_rt_week7():
                     r"EDF RUN \d+:|"
                     r"RM RUN \d+:|"
                     r"POLICY RUN \d+:|"
+                    r"\[(?:PASS|FAIL)\] T(?:2[89]|3[0-3]) \||"
                     r"(RM )?BENCH SAMPLE|"
                     r"(RM )?BENCH SUMMARY)"
-                    r"\[(?:PASS|FAIL)\] T(?:2[89]|3[0-3]) \||"
                 )
             output = q.output[offset:]
             if q.proc.poll() is not None or re.search(
@@ -371,7 +371,7 @@ def test_rt_week7():
             ),
         )
 
-        fixed = os.environ.get("RT_FIXED", "0") == "1"
+        fixed = os.environ.get("RT_FIXED", "1") == "1"
 
         for workload in ("safe", "compare"):
             command = f"rt_compare {workload}"
