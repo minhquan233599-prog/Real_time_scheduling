@@ -2,8 +2,8 @@
 #include "kernel/param.h"
 #include "kernel/riscv.h"
 #include "user/user.h"
+#include "user/rt_workload.h"
 
-#define CAL_SCALE      1000
 #define CAL_MIN_TICKS  (20 * CAL_SCALE)
 #define CAL_MAX_BLOCKS 1048576
 #define CAL_SAMPLES    3
@@ -156,4 +156,30 @@ calibrate(int *measured_blocks, int *maximum_ticks)
   printf("CAL SLOWEST: milliticks=%d across all windows\n", c.slowest);
   printf("CALIBRATION: PASS\n");
   return 0;
+}
+
+// Convert target computation time into fixed blocks.
+int
+blocks_for_ticks(int target_ticks)
+{
+  int measured_blocks = 0;
+  int maximum_time = 0;
+
+  if (target_ticks <= 0)
+    return -1;
+
+  if (calibrate(&measured_blocks, &maximum_time) < 0)
+    return -1;
+
+  if (measured_blocks <= 0 || maximum_time <= 0)
+    return -1;
+
+  uint64 numerator = (uint64)measured_blocks * target_ticks * CAL_SCALE;
+
+  uint64 amount = numerator / (uint64)maximum_time;
+
+  if (amount < 1 || amount > 100000000)
+    return -1;
+
+  return (int)amount;
 }

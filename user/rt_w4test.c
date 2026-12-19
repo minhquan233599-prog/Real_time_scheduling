@@ -7,7 +7,7 @@
 #include "user/rt_workload.h"
 
 #define MAX_TRACKED 8
-
+static int overrun_blocks;
 // Trạng thái kỳ vọng của từng tiến trình, dựng lại từ trace.
 struct tracked_job {
   int pid;
@@ -299,8 +299,8 @@ spawn_overrun(void)
 
   // Hai job liên tiếp của cùng PID phải tạo hai lần tăng counter.
   for (int job = 0; job < 2; job++) {
-    // Stay unfinished across three periods, with bounded polling.
-    run_elapsed(18);
+    // Execute a fixed workload exceeding the per-period budget.
+    run_blocks(overrun_blocks);
 
     if (rt_job_done() != 0)
       exit(1);
@@ -506,6 +506,16 @@ main(int argc, char *argv[])
     printf("W4 SUITE: FAIL\n");
     exit(1);
   }
+
+  overrun_blocks = blocks_for_ticks(4);
+
+  if (overrun_blocks <= 0) {
+    sched_setpolicy(saved_policy);
+    printf("W4 SUITE: FAIL (calibration)\n");
+    exit(1);
+  }
+
+  printf("W4 OVERRUN: blocks=%d\n", overrun_blocks);
 
   int passed = 0;
 

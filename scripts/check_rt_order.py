@@ -47,12 +47,20 @@ def load_runs(path):
         require(hash_match, "thiếu input_hash")
 
         inputs = {}
-        modes = re.findall(r"^WORKLOAD MODE: (fixed-blocks|elapsed-ticks)$",
-                           part, re.MULTILINE)
-        require(len(modes) <= 1, "WORKLOAD MODE bị lặp")
-        mode = modes[0] if modes else "fixed-blocks"
+        modes = re.findall(
+            r"^WORKLOAD MODE: (.+)$",
+            part,
+            re.MULTILINE,
+        )
+
+        require(
+            modes == ["fixed-blocks"],
+            "Expected exactly one fixed-blocks workload",
+        )
+
+        mode = modes[0]
         for name, c, t, blocks in re.findall(
-            r"^INPUT ([ABC]): C=(\d+) T=(\d+) (?:blocks|work)=(\d+)\s*$",
+            r"^INPUT ([ABC]): C=(\d+) T=(\d+) blocks=(\d+)\s*$",
             part, re.MULTILINE,
         ):
             require(name not in inputs, f"INPUT {name} bị lặp")
@@ -378,9 +386,10 @@ def run_named_check(label, check, run):
 def check_pairs(runs, text):
     require(len(runs) > 0 and len(runs) % 2 == 0,
             "thiếu một nửa cặp EDF/RM")
-    require("WORKLOAD: calibrated fixed blocks" in text or
-            "WORKLOAD: synthetic elapsed ticks" in text,
-            "cần log workload hiệu chuẩn của Dũng")
+    require(
+        "WORKLOAD: calibrated fixed blocks" in text,
+        "Missing calibrated fixed-block workload",
+    )
 
     checked = 0
     safe_checked = 0

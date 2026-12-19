@@ -115,6 +115,11 @@ $U/_rt_compare: $U/rt_compare.o $U/rt_calibrate.o $(ULIB) $U/user.ld
 	$(OBJDUMP) -S $@ > $U/rt_compare.asm
 	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $U/rt_compare.sym
 
+$U/_rt_w4test: $U/rt_w4test.o $U/rt_calibrate.o $(ULIB) $U/user.ld
+	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $U/rt_w4test.o $U/rt_calibrate.o $(ULIB)
+	$(OBJDUMP) -S $@ > $U/rt_w4test.asm
+	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $U/rt_w4test.sym
+
 _%: %.o $(ULIB) $U/user.ld
 	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $< $(ULIB)
 	$(OBJDUMP) -S $@ > $*.asm
@@ -261,3 +266,22 @@ benchmark:
 			python3 -u scripts/benchmark_stock.py --candidate "$$candidate" \
 				--cpus "$$cpus" --out "$$out" 2>&1 | tee "$$out/summary.log"; \
 		done'
+
+.PHONY: gantt
+gantt:
+	@set -e; \
+	log_dir="$(LOG_DIR)"; \
+	if [ -z "$$log_dir" ]; then \
+		result_file=$$(grep -lFx 'WEEK 7 SUITE: PASS' \
+			docs/week7/logs/run-*/results.txt 2>/dev/null | sort | tail -n 1); \
+		if [ -z "$$result_file" ]; then \
+			printf 'Chưa tìm thấy lượt Week 7 đã PASS.\n' >&2; \
+			exit 1; \
+		fi; \
+		log_dir=$$(dirname "$$result_file"); \
+	fi; \
+	printf 'Dùng log: %s\n' "$$log_dir"; \
+	for cpus in 1 4; do \
+		python3 scripts/plot_rt_gantt.py "$$log_dir/cpus$$cpus.log" \
+			--out "docs/week7/figures/gantt/cpus$$cpus"; \
+	done

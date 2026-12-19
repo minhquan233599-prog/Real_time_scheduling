@@ -59,13 +59,18 @@ run_regression() {
     printf '%s: %s\n' "$label" "$result" | tee -a "$log_dir/results.txt"
 }
 
-for cpus in 1 4; do
-    run_regression "USERTESTS CPUS=$cpus" "usertests-cpus$cpus.log" \
-        env CPUS="$cpus" python3 -u test-xv6.py usertests
-done
+if [[ ${SKIP_REGRESSION:-0} == 1 ]]; then
+    printf '[SKIP] usertests and grind (SKIP_REGRESSION=1)\n' \
+        | tee -a "$log_dir/results.txt"
+else
+    for cpus in 1 4; do
+        run_regression "USERTESTS CPUS=$cpus" "usertests-cpus$cpus.log" \
+            env CPUS="$cpus" python3 -u test-xv6.py usertests
+    done
 
-run_regression 'GRIND SUITE' grind-summary.log \
-    env GRIND_LOG_DIR="$log_dir" python3 -u scripts/test_grind.py
+    run_regression 'GRIND SUITE' grind-summary.log \
+        env GRIND_LOG_DIR="$log_dir" python3 -u scripts/test_grind.py
+fi
 
 if (( failed == 0 )); then
     echo 'MAKE TEST: PASS' | tee -a "$log_dir/results.txt"

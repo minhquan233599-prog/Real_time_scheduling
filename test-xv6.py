@@ -371,22 +371,11 @@ def test_rt_week7():
             ),
         )
 
-        fixed = os.environ.get("RT_FIXED", "1") == "1"
-
         for workload in ("safe", "compare"):
-            command = f"rt_compare {workload}"
-            label = workload.upper()
-
-            if fixed:
-                command += " fixed"
-                label += " FIXED"
-
-            mode = "fixed-blocks" if fixed else "elapsed-ticks"
-
             run_case(
-                label,
-                command,
-                rf"WORKLOAD MODE: {mode}",
+                workload.upper(),
+                f"rt_compare {workload}",
+                r"WORKLOAD MODE: fixed-blocks",
                 r"PAIRED WORKLOAD RESULT: PASS",
             )
 
