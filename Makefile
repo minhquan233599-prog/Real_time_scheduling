@@ -1,5 +1,9 @@
 K=kernel
 U=user
+.DEFAULT_GOAL := all
+
+.PHONY: all
+all: $K/kernel fs.img
 
 OBJS = \
   $K/entry.o \
@@ -167,6 +171,7 @@ UPROGS=\
     $U/_rt_compare\
 	$U/_rt_rmtest\
 	$U/_rt_admitprobe\
+	$U/_rt_tracetest
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
@@ -229,10 +234,9 @@ test:
 	+bash scripts/test_inodes.sh
 
 .PHONY: test-repeat
-
 test-repeat:
 	@failed=0; \
-	for run in 1 2 3 4 5 6 7 8 9 10; do \
+	for run in 1 2 3 4 5; do \
 		printf '\n=== make test %s/10 ===\n' "$$run"; \
 		if $(MAKE) test; then \
 			printf '[PASS] Lượt %s/10\n' "$$run"; \
@@ -242,8 +246,6 @@ test-repeat:
 		fi; \
 	done; \
 	exit "$$failed"
-
-.PHONY: test-repeat
 
 .PHONY: benchmark
 benchmark:

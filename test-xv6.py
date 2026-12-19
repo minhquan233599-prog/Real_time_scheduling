@@ -240,18 +240,18 @@ def test_rt_week7():
     ]
 
     admission_names = [ 
-        "Reject task set under policy 1",
-        "Accept the same task set under policy 0",
-        "Accept utilization of 1 under policy 0",
-        "Accept utilization of 1 under policy 1",
-        "Reject overload under policy 0",
-        "Reject overload under policy 1",
-        "Reject a zero period",
-        "Reject a zero budget",
-        "Reject a budget greater than the period",
-        "Accept equal periods at full utilization under policy 0",
-        "Accept equal periods at full utilization under policy 1",
-        "Accept a period of INT_MAX",
+        "RM rejects an unschedulable task set",
+        "EDF accepts the task set rejected by RM",
+        "EDF accepts a task set at 100% utilization",
+        "RM accepts a harmonic task set at 100% utilization",
+        "EDF rejects utilization above 100%",
+        "RM rejects utilization above 100%",
+        "EDF rejects a zero period",
+        "RM rejects a zero budget",
+        "RM rejects a budget greater than the period",
+        "EDF accepts equal periods at 100% utilization",
+        "RM accepts equal periods at 100% utilization",
+        "RM accepts a period of INT_MAX",
     ]
 
     q = QEMU()
@@ -289,17 +289,21 @@ def test_rt_week7():
         output = wait_for_prompt(
             offset, timeout=300, progress=True
         )
+
+        w4_ok = True
         for test_id, name, check in w4_checks:
             results = re.findall(
                 rf"(?m)^CHECK {re.escape(check)}: (PASS|FAIL)\r?$", output
             )
             status = "PASS" if results == ["PASS"] * 10 else "FAIL"
+            if status == "FAIL":
+                w4_ok = False
             print(
                 f"[{status}] {test_id} | {name} "
                 f"({results.count('PASS')}/10)",
                 flush=True,
             )        
-        if not all(re.search(pattern, output) for pattern in expected):
+        if not w4_ok or not all(re.search(pattern, output) for pattern in expected):
             print(f"[FAIL] {label}", flush=True)
             raise RuntimeError(
                 f"{label} FAIL ({command}). See {log}"
@@ -337,6 +341,18 @@ def test_rt_week7():
             )
 
         run_case(
+            "T26 | RT job syscall and error handling",
+            "rt_job_smoke",
+            r"RT JOB SMOKE: PASS",
+        )
+
+        run_case(
+            "T27 | Scheduling policy and error handling",
+            "rt_policytest",
+            r"POLICY RESULT: 1/1 PASS",
+        )
+        
+        run_case(
             "W4 stress suite",
             "rt_w4test 10",
             r"W4 RESULT: 10/10 PASS",
@@ -354,10 +370,22 @@ def test_rt_week7():
             ),
         )
 
+        fixed = os.environ.get("RT_FIXED", "0") == "1"
+
         for workload in ("safe", "compare"):
+            command = f"rt_compare {workload}"
+            label = workload.upper()
+
+            if fixed:
+                command += " fixed"
+                label += " FIXED"
+
+            mode = "fixed-blocks" if fixed else "elapsed-ticks"
+
             run_case(
-                workload.upper(),
-                f"rt_compare {workload}",
+                label,
+                command,
+                rf"WORKLOAD MODE: {mode}",
                 r"PAIRED WORKLOAD RESULT: PASS",
             )
 

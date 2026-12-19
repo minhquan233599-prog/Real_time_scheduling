@@ -1,7 +1,10 @@
 #include "kernel/types.h"
+#include "kernel/param.h"
+#include "kernel/riscv.h"
 #include "user/user.h"
 
-#define CAL_MIN_TICKS  20
+#define CAL_SCALE      1000
+#define CAL_MIN_TICKS  (20 * CAL_SCALE)
 #define CAL_MAX_BLOCKS 1048576
 #define CAL_SAMPLES    3
 #define CAL_ATTEMPTS   3
@@ -45,9 +48,19 @@ read_full(int fd, void *buffer, int size)
 static int
 measure_blocks(int blocks)
 {
-  uint start = (uint)uptime();
+  uint64 start = r_time();
+
   run_blocks(blocks);
-  return (int)((uint)uptime() - start);
+
+  uint64 elapsed = r_time() - start;
+
+  // Chuyển sang đơn vị 1/1000 tick.
+  uint64 scaled = elapsed * CAL_SCALE / TIMER_INTERVAL;
+
+  if (scaled > 2147483647ULL)
+    return -1;
+
+  return (int)scaled;
 }
 
 static int
@@ -55,7 +68,8 @@ calibration_stable(int minimum, int maximum)
 {
   int spread = maximum - minimum;
 
-  return spread <= 2 || (uint64)spread * 100 <= (uint64)maximum * 10;
+  return spread <= 2 * CAL_SCALE ||
+         (uint64)spread * 100 <= (uint64)maximum * 10;
 }
 
 // Trả 0 khi thành công, -1 khi thất bại; kết quả qua hai con trỏ.
@@ -130,7 +144,7 @@ calibrate(int *measured_blocks, int *maximum_ticks)
     return -1;
   if (c.blocks <= 0 || c.minimum <= 0 || c.maximum < c.minimum)
     return -1;
-  printf("CAL: blocks=%d samples=%d total_ticks=%d min=%d max=%d\n", c.blocks,
+  printf("CAL: blocks=%d samples=%d total_milliticks=%d min=%d max=%d\n", c.blocks,
          CAL_SAMPLES, c.total, c.minimum, c.maximum);
   printf("CAL ATTEMPTS: %d/%d\n", c.attempts, CAL_ATTEMPTS);
   if (!calibration_stable(c.minimum, c.maximum)) {
@@ -139,7 +153,8 @@ calibrate(int *measured_blocks, int *maximum_ticks)
   }
   *measured_blocks = c.blocks;
   *maximum_ticks = c.slowest;
-  printf("CAL SLOWEST: ticks=%d across all windows\n", c.slowest);
+  printf("CAL SLOWEST: milliticks=%d across all windows\n",
+       c.slowest);
   printf("CALIBRATION: PASS\n");
   return 0;
 }

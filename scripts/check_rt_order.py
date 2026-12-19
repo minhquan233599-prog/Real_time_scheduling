@@ -383,6 +383,7 @@ def check_pairs(runs, text):
             "cần log workload hiệu chuẩn của Dũng")
 
     checked = 0
+    safe_checked = 0
     for i in range(0, len(runs), 2):
         edf, rm = runs[i:i + 2]
         require((edf["policy"], rm["policy"]) == ("edf", "rm"),
@@ -407,6 +408,7 @@ def check_pairs(runs, text):
             run_named_check("T21 | SAFE RM trace and zero misses",
                             validate_trace, rm)
             print("SAFE TRACE: PASS")
+            safe_checked += 1
             continue
 
         run_named_check("T22 | COMPARE EDF trace and zero misses",
@@ -423,6 +425,11 @@ def check_pairs(runs, text):
 
     require(checked > 0, "cần ít nhất một cặp COMPARE để kiểm tra thứ tự")
     print(f"\nORDER COMPARISON: {checked} compare pair(s) PASS")
+    require(safe_checked > 0,
+        "Missing SAFE workload")
+
+    require(checked > 0,
+        "Missing COMPARE workload")
 
 
 def main():
