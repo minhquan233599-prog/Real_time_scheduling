@@ -269,6 +269,7 @@ def test_rt_week7():
                     r"POLICY RUN \d+:|"
                     r"(RM )?BENCH SAMPLE|"
                     r"(RM )?BENCH SUMMARY)"
+                    r"\[(?:PASS|FAIL)\] T(?:2[89]|3[0-3]) \||"
                 )
             output = q.output[offset:]
             if q.proc.poll() is not None or re.search(
@@ -390,6 +391,17 @@ def test_rt_week7():
             )
 
         pages_after = page_snapshot("after")
+        run_case(
+            "Trace syscall error handling",
+            "rt_tracetest",
+            r"(?m)^\[PASS\] T28 \|",
+            r"(?m)^\[PASS\] T29 \|",
+            r"(?m)^\[PASS\] T30 \|",
+            r"(?m)^\[PASS\] T31 \|",
+            r"(?m)^\[PASS\] T32 \|",
+            r"(?m)^\[PASS\] T33 \|",
+            r"(?m)^TRACE SUITE: PASS\r?$",
+        )        
         pages_ok = pages_after >= pages_before
         page_result = (
             f"FREE PAGES CPUS={cpus}: before={pages_before} after={pages_after} "

@@ -1,0 +1,298 @@
+COMMIT=746134ed8202a097cb928899718af4e375fb910a DIRTY=True CPUS=1
+make[2]: Entering directory '/home/buicongthanh_20233643/Projects/Real_time_scheduling'
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 1 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+init: starting sh
+$ rt_rmtest pages
+PAGE SNAPSHOT: free=32380 [PASS]
+$ rt_admitprobe 1 7 4 -4
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=7 C=4 rc=-4
+CHECK B admission: expected=-4 actual=-4 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+$ rt_admitprobe 0 7 4 0
+policy=0 A: T=5 C=2 rc=0
+policy=0 B: T=7 C=4 rc=0
+CHECK B admission: expected=0 actual=0 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+$ rt_admitprobe 0 10 6 0
+policy=0 A: T=5 C=2 rc=0
+policy=0 B: T=10 C=6 rc=0
+CHECK B admission: expected=0 actual=0 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+$ rt_admitprobe 1 10 6 0
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=10 C=6 rc=0
+CHECK B admission: expected=0 actual=0 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+$ rt_admitprobe 0 10 7 -2
+policy=0 A: T=5 C=2 rc=0
+policy=0 B: T=10 C=7 rc=-2
+CHECK B admission: expected=-2 actual=-2 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+$ rt_admitprobe 1 10 7 -2
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=10 C=7 rc=-2
+CHECK B admission: expected=-2 actual=-2 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+$ rt_admitprobe 0 0 1 -1
+policy=0 A: T=5 C=2 rc=0
+policy=0 B: T=0 C=1 rc=-1
+CHECK B admission: expected=-1 actual=-1 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+$ rt_admitprobe 1 5 0 -1
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=5 C=0 rc=-1
+CHECK B admission: expected=-1 actual=-1 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+$ rt_admitprobe 1 5 6 -1
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=5 C=6 rc=-1
+CHECK B admission: expected=-1 actual=-1 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+$ rt_admitprobe 0 5 3 0
+policy=0 A: T=5 C=2 rc=0
+policy=0 B: T=5 C=3 rc=0
+CHECK B admission: expected=0 actual=0 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+$ rt_admitprobe 1 5 3 0
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=5 C=3 rc=0
+CHECK B admission: expected=0 actual=0 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+$ rt_admitprobe 1 2147483647 16 0
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=2147483647 C=16 rc=0
+CHECK B admission: expected=0 actual=0 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+$ rt_job_smoke
+done before registration: expected=-1 actual=-1 [PASS]
+negative period: expected=-1 actual=-1 [PASS]
+negative runtime: expected=-1 actual=-1 [PASS]
+register: expected=0 actual=0 [PASS]
+same parameters: expected=0 actual=0 [PASS]
+change active parameters: expected=-3 actual=-3 [PASS]
+job done and next release: expected=0 actual=0 [PASS]
+job done and next release: expected=0 actual=0 [PASS]
+job done and next release: expected=0 actual=0 [PASS]
+RT JOB SMOKE: PASS
+$ rt_policytest
+
+POLICY RUN 1/1
+POLICY=EDF
+select policy: expected=0 actual=0 [PASS]
+get policy: expected=0 actual=0 [PASS]
+negative policy: expected=-1 actual=-1 [PASS]
+unknown policy: expected=-1 actual=-1 [PASS]
+unchanged after invalid: expected=0 actual=0 [PASS]
+child registration: expected=1 actual=1 [PASS]
+same policy while RT exists: expected=0 actual=0 [PASS]
+reject change while RT exists: expected=-2 actual=-2 [PASS]
+policy unchanged: expected=0 actual=0 [PASS]
+invalid while RT exists: expected=-1 actual=-1 [PASS]
+release child: expected=1 actual=1 [PASS]
+wait child: expected=30 actual=30 [PASS]
+child status: expected=0 actual=0 [PASS]
+change after child exits: expected=0 actual=0 [PASS]
+get after change: expected=1 actual=1 [PASS]
+POLICY=RM
+select policy: expected=0 actual=0 [PASS]
+get policy: expected=1 actual=1 [PASS]
+negative policy: expected=-1 actual=-1 [PASS]
+unknown policy: expected=-1 actual=-1 [PASS]
+unchanged after invalid: expected=1 actual=1 [PASS]
+child registration: expected=1 actual=1 [PASS]
+same policy while RT exists: expected=0 actual=0 [PASS]
+reject change while RT exists: expected=-2 actual=-2 [PASS]
+policy unchanged: expected=1 actual=1 [PASS]
+invalid while RT exists: expected=-1 actual=-1 [PASS]
+release child: expected=1 actual=1 [PASS]
+wait child: expected=31 actual=31 [PASS]
+child status: expected=0 actual=0 [PASS]
+change after child exits: expected=0 actual=0 [PASS]
+get after change: expected=0 actual=0 [PASS]
+POLICY RUN 1: PASS
+restore original policy: expected=0 actual=0 [PASS]
+POLICY RESULT: 1/1 PASS
+$ rt_w4test 10
+
+W4 RUN 1/10
+TRACE i=0 type=8 cpu=0 pid=33 job=0 tick=99 r=0 d=0 next=0 C=0 rem=0 kr=0 aux=0 misses=0
+TRACE i=1 type=1 cpu=0 pid=33 job=1 tick=99 r=99 d=107 next=107 C=2 rem=2 kr=1 aux=0 misses=0
+TRACE i=2 type=2 cpu=0 pid=33 job=1 tick=99 r=99 d=107 next=107 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=3 type=5 cpu=0 pid=33 job=1 tick=99 r=99 d=107 next=107 C=2 rem=0 kr=1 aux=0 misses=0
+TRACE i=4 type=8 cpu=0 pid=34 job=0 tick=99 r=0 d=0 next=0 C=0 rem=0 kr=0 aux=0 misses=0
+TRACE i=5 type=1 cpu=0 pid=34 job=1 tick=99 r=99 d=111 next=111 C=2 rem=2 kr=1 aux=0 misses=0
+TRACE i=6 type=2 cpu=0 pid=34 job=1 tick=99 r=99 d=111 next=111 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=7 type=5 cpu=0 pid=34 job=1 tick=99 r=99 d=111 next=111 C=2 rem=0 kr=1 aux=0 misses=0
+TRACE i=8 type=1 cpu=0 pid=33 job=2 tick=107 r=107 d=115 next=115 C=2 rem=2 kr=0 aux=0 misses=0
+TRACE i=9 type=2 cpu=0 pid=33 job=2 tick=107 r=107 d=115 next=115 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=10 type=5 cpu=0 pid=33 job=2 tick=107 r=107 d=115 next=115 C=2 rem=0 kr=1 aux=0 misses=0
+TRACE i=11 type=1 cpu=0 pid=34 job=2 tick=111 r=111 d=123 next=123 C=2 rem=2 kr=0 aux=0 misses=0
+TRACE i=12 type=2 cpu=0 pid=34 job=2 tick=111 r=111 d=123 next=123 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=13 type=5 cpu=0 pid=34 job=2 tick=111 r=111 d=123 next=123 C=2 rem=0 kr=1 aux=0 misses=0
+TRACE i=14 type=1 cpu=0 pid=33 job=3 tick=115 r=115 d=123 next=123 C=2 rem=2 kr=0 aux=0 misses=0
+TRACE i=15 type=2 cpu=0 pid=33 job=3 tick=115 r=115 d=123 next=123 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=16 type=5 cpu=0 pid=33 job=3 tick=115 r=115 d=123 next=123 C=2 rem=0 kr=1 aux=0 misses=0
+TRACE i=17 type=1 cpu=0 pid=33 job=4 tick=123 r=123 d=131 next=131 C=2 rem=2 kr=0 aux=0 misses=0
+TRACE i=18 type=1 cpu=0 pid=34 job=3 tick=123 r=123 d=135 next=135 C=2 rem=2 kr=0 aux=0 misses=0
+TRACE i=19 type=2 cpu=0 pid=33 job=4 tick=123 r=123 d=131 next=131 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=20 type=2 cpu=0 pid=34 job=3 tick=123 r=123 d=135 next=135 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=21 type=5 cpu=0 pid=34 job=3 tick=123 r=123 d=135 next=135 C=2 rem=0 kr=1 aux=0 misses=0
+TRACE i=22 type=8 cpu=0 pid=32 job=0 tick=123 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+TRACE i=23 type=1 cpu=0 pid=34 job=4 tick=135 r=135 d=147 next=147 C=2 rem=2 kr=0 aux=0 misses=0
+TRACE i=24 type=2 cpu=0 pid=34 job=4 tick=135 r=135 d=147 next=147 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=25 type=8 cpu=0 pid=32 job=0 tick=135 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+TRACE i=26 type=8 cpu=0 pid=35 job=0 tick=135 r=0 d=0 next=0 C=0 rem=0 kr=0 aux=0 misses=0
+TRACE i=27 type=1 cpu=0 pid=35 job=1 tick=135 r=135 d=141 next=141 C=1 rem=1 kr=1 aux=0 misses=0
+TRACE i=28 type=2 cpu=0 pid=35 job=1 tick=135 r=135 d=141 next=141 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=29 type=2 cpu=0 pid=35 job=1 tick=135 r=135 d=141 next=141 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=30 type=2 cpu=0 pid=35 job=1 tick=135 r=135 d=141 next=141 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=31 type=2 cpu=0 pid=35 job=1 tick=135 r=135 d=141 next=141 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=32 type=3 cpu=0 pid=35 job=1 tick=136 r=135 d=141 next=141 C=1 rem=0 kr=1 aux=1 misses=0
+TRACE i=33 type=4 cpu=0 pid=35 job=1 tick=136 r=135 d=141 next=141 C=1 rem=0 kr=1 aux=0 misses=0
+TRACE i=34 type=7 cpu=0 pid=35 job=1 tick=141 r=135 d=141 next=147 C=1 rem=1 kr=0 aux=0 misses=0
+TRACE i=35 type=2 cpu=0 pid=35 job=1 tick=141 r=135 d=141 next=147 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=36 type=2 cpu=0 pid=35 job=1 tick=141 r=135 d=141 next=147 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=37 type=2 cpu=0 pid=35 job=1 tick=141 r=135 d=141 next=147 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=38 type=3 cpu=0 pid=35 job=1 tick=142 r=135 d=141 next=147 C=1 rem=0 kr=1 aux=1 misses=0
+TRACE i=39 type=4 cpu=0 pid=35 job=1 tick=142 r=135 d=141 next=147 C=1 rem=0 kr=1 aux=0 misses=0
+TRACE i=40 type=6 cpu=0 pid=35 job=1 tick=142 r=135 d=141 next=147 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=41 type=7 cpu=0 pid=35 job=1 tick=147 r=135 d=141 next=153 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=42 type=2 cpu=0 pid=35 job=1 tick=147 r=135 d=141 next=153 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=43 type=2 cpu=0 pid=35 job=1 tick=147 r=135 d=141 next=153 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=44 type=2 cpu=0 pid=35 job=1 tick=147 r=135 d=141 next=153 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=45 type=3 cpu=0 pid=35 job=1 tick=148 r=135 d=141 next=153 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=46 type=4 cpu=0 pid=35 job=1 tick=148 r=135 d=141 next=153 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=47 type=7 cpu=0 pid=35 job=1 tick=153 r=135 d=141 next=159 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=48 type=2 cpu=0 pid=35 job=1 tick=153 r=135 d=141 next=159 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=49 type=2 cpu=0 pid=35 job=1 tick=153 r=135 d=141 next=159 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=50 type=5 cpu=0 pid=35 job=1 tick=153 r=135 d=141 next=159 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=51 type=1 cpu=0 pid=35 job=2 tick=159 r=159 d=165 next=165 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=52 type=2 cpu=0 pid=35 job=2 tick=159 r=159 d=165 next=165 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=53 type=2 cpu=0 pid=35 job=2 tick=159 r=159 d=165 next=165 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=54 type=2 cpu=0 pid=35 job=2 tick=159 r=159 d=165 next=165 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=55 type=2 cpu=0 pid=35 job=2 tick=159 r=159 d=165 next=165 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=56 type=3 cpu=0 pid=35 job=2 tick=160 r=159 d=165 next=165 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=57 type=4 cpu=0 pid=35 job=2 tick=160 r=159 d=165 next=165 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=58 type=7 cpu=0 pid=35 job=2 tick=165 r=159 d=165 next=171 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=59 type=2 cpu=0 pid=35 job=2 tick=165 r=159 d=165 next=171 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=60 type=2 cpu=0 pid=35 job=2 tick=165 r=159 d=165 next=171 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=61 type=2 cpu=0 pid=35 job=2 tick=165 r=159 d=165 next=171 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=62 type=3 cpu=0 pid=35 job=2 tick=166 r=159 d=165 next=171 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=63 type=4 cpu=0 pid=35 job=2 tick=166 r=159 d=165 next=171 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=64 type=6 cpu=0 pid=35 job=2 tick=166 r=159 d=165 next=171 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=65 type=7 cpu=0 pid=35 job=2 tick=171 r=159 d=165 next=177 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=66 type=2 cpu=0 pid=35 job=2 tick=171 r=159 d=165 next=177 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=67 type=2 cpu=0 pid=35 job=2 tick=171 r=159 d=165 next=177 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=68 type=2 cpu=0 pid=35 job=2 tick=171 r=159 d=165 next=177 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=69 type=3 cpu=0 pid=35 job=2 tick=172 r=159 d=165 next=177 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=70 type=4 cpu=0 pid=35 job=2 tick=172 r=159 d=165 next=177 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=71 type=7 cpu=0 pid=35 job=2 tick=177 r=159 d=165 next=183 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=72 type=2 cpu=0 pid=35 job=2 tick=177 r=159 d=165 next=183 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=73 type=2 cpu=0 pid=35 job=2 tick=177 r=159 d=165 next=183 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=74 type=5 cpu=0 pid=35 job=2 tick=177 r=159 d=165 next=183 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=75 type=1 cpu=0 pid=35 job=3 tick=183 r=183 d=189 next=189 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=76 type=2 cpu=0 pid=35 job=3 tick=183 r=183 d=189 next=189 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=77 type=8 cpu=0 pid=32 job=0 tick=183 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+TRACE: events=78 lost=0
+EVENTS: release=11 tick=6 dispatch=33 complete=8
+EVENTS: budget0=6 miss=2 refill=6
+CHECK workers: PASS
+CHECK trace integrity: PASS
+CHECK release: PASS
+CHECK budget transitions: PASS
+CHECK dispatch eligibility and CPU: PASS
+CHECK completion: PASS
+CHECK deadline miss and carry-over: PASS
+CHECK normal jobs have zero misses: PASS
+BOUNDARY AT D: covered by the host production-C test
+CHECK miss occurs after deadline: PASS
+CHECK cumulative miss counter: PASS
+CHECK two late jobs counted once each: PASS
+W4 RUN 1: PASS
+
+W4 RUN 2/10
+TRACE i=0 type=8 cpu=0 pid=36 job=0 tick=189 r=0 d=0 next=0 C=0 rem=0 kr=0 aux=0 misses=0
+TRACE i=1 type=1 cpu=0 pid=36 job=1 tick=189 r=189 d=197 next=197 C=2 rem=2 kr=1 aux=0 misses=0
+TRACE i=2 type=2 cpu=0 pid=36 job=1 tick=189 r=189 d=197 next=197 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=3 type=5 cpu=0 pid=36 job=1 tick=189 r=189 d=197 next=197 C=2 rem=0 kr=1 aux=0 misses=0
+TRACE i=4 type=8 cpu=0 pid=37 job=0 tick=189 r=0 d=0 next=0 C=0 rem=0 kr=0 aux=0 misses=0
+TRACE i=5 type=1 cpu=0 pid=37 job=1 tick=189 r=189 d=201 next=201 C=2 rem=2 kr=1 aux=0 misses=0
+TRACE i=6 type=2 cpu=0 pid=37 job=1 tick=189 r=189 d=201 next=201 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=7 type=5 cpu=0 pid=37 job=1 tick=189 r=189 d=201 next=201 C=2 rem=0 kr=1 aux=0 misses=0
+TRACE i=8 type=1 cpu=0 pid=36 job=2 tick=197 r=197 d=205 next=205 C=2 rem=2 kr=0 aux=0 misses=0
+TRACE i=9 type=2 cpu=0 pid=36 job=2 tick=197 r=197 d=205 next=205 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=10 type=5 cpu=0 pid=36 job=2 tick=197 r=197 d=205 next=205 C=2 rem=0 kr=1 aux=0 misses=0
+TRACE i=11 type=1 cpu=0 pid=37 job=2 tick=201 r=201 d=213 next=213 C=2 rem=2 kr=0 aux=0 misses=0
+TRACE i=12 type=2 cpu=0 pid=37 job=2 tick=201 r=201 d=213 next=213 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=13 type=5 cpu=0 pid=37 job=2 tick=201 r=201 d=213 next=213 C=2 rem=0 kr=1 aux=0 misses=0
+TRACE i=14 type=1 cpu=0 pid=36 job=3 tick=205 r=205 d=213 next=213 C=2 rem=2 kr=0 aux=0 misses=0
+TRACE i=15 type=2 cpu=0 pid=36 job=3 tick=205 r=205 d=213 next=213 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=16 type=5 cpu=0 pid=36 job=3 tick=205 r=205 d=213 next=213 C=2 rem=0 kr=1 aux=0 misses=0
+TRACE i=17 type=1 cpu=0 pid=36 job=4 tick=213 r=213 d=221 next=221 C=2 rem=2 kr=0 aux=0 misses=0
+TRACE i=18 type=1 cpu=0 pid=37 job=3 tick=213 r=213 d=225 next=225 C=2 rem=2 kr=0 aux=0 misses=0
+TRACE i=19 type=2 cpu=0 pid=36 job=4 tick=213 r=213 d=221 next=221 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=20 type=2 cpu=0 pid=37 job=3 tick=213 r=213 d=225 next=225 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=21 type=5 cpu=0 pid=37 job=3 tick=213 r=213 d=225 next=225 C=2 rem=0 kr=1 aux=0 misses=0
+TRACE i=22 type=8 cpu=0 pid=32 job=0 tick=213 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+TRACE i=23 type=1 cpu=0 pid=37 job=4 tick=225 r=225 d=237 next=237 C=2 rem=2 kr=0 aux=0 misses=0
+TRACE i=24 type=2 cpu=0 pid=37 job=4 tick=225 r=225 d=237 next=237 C=2 rem=2 kr=0 aux=1 misses=0
+TRACE i=25 type=8 cpu=0 pid=32 job=0 tick=225 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+TRACE i=26 type=8 cpu=0 pid=38 job=0 tick=225 r=0 d=0 next=0 C=0 rem=0 kr=0 aux=0 misses=0
+TRACE i=27 type=1 cpu=0 pid=38 job=1 tick=225 r=225 d=231 next=231 C=1 rem=1 kr=1 aux=0 misses=0
+TRACE i=28 type=2 cpu=0 pid=38 job=1 tick=225 r=225 d=231 next=231 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=29 type=2 cpu=0 pid=38 job=1 tick=225 r=225 d=231 next=231 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=30 type=2 cpu=0 pid=38 job=1 tick=225 r=225 d=231 next=231 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=31 type=2 cpu=0 pid=38 job=1 tick=225 r=225 d=231 next=231 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=32 type=3 cpu=0 pid=38 job=1 tick=226 r=225 d=231 next=231 C=1 rem=0 kr=1 aux=1 misses=0
+TRACE i=33 type=4 cpu=0 pid=38 job=1 tick=226 r=225 d=231 next=231 C=1 rem=0 kr=1 aux=0 misses=0
+TRACE i=34 type=7 cpu=0 pid=38 job=1 tick=231 r=225 d=231 next=237 C=1 rem=1 kr=0 aux=0 misses=0
+TRACE i=35 type=2 cpu=0 pid=38 job=1 tick=231 r=225 d=231 next=237 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=36 type=2 cpu=0 pid=38 job=1 tick=231 r=225 d=231 next=237 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=37 type=2 cpu=0 pid=38 job=1 tick=231 r=225 d=231 next=237 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=38 type=3 cpu=0 pid=38 job=1 tick=232 r=225 d=231 next=237 C=1 rem=0 kr=1 aux=1 misses=0
+TRACE i=39 type=4 cpu=0 pid=38 job=1 tick=232 r=225 d=231 next=237 C=1 rem=0 kr=1 aux=0 misses=0
+TRACE i=40 type=6 cpu=0 pid=38 job=1 tick=232 r=225 d=231 next=237 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=41 type=7 cpu=0 pid=38 job=1 tick=237 r=225 d=231 next=243 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=42 type=2 cpu=0 pid=38 job=1 tick=237 r=225 d=231 next=243 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=43 type=2 cpu=0 pid=38 job=1 tick=237 r=225 d=231 next=243 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=44 type=2 cpu=0 pid=38 job=1 tick=237 r=225 d=231 next=243 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=45 type=3 cpu=0 pid=38 job=1 tick=238 r=225 d=231 next=243 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=46 type=4 cpu=0 pid=38 job=1 tick=238 r=225 d=231 next=243 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=47 type=7 cpu=0 pid=38 job=1 tick=243 r=225 d=231 next=249 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=48 type=2 cpu=0 pid=38 job=1 tick=243 r=225 d=231 next=249 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=49 type=2 cpu=0 pid=38 job=1 tick=243 r=225 d=231 next=249 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=50 type=5 cpu=0 pid=38 job=1 tick=243 r=225 d=231 next=249 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=51 type=1 cpu=0 pid=38 job=2 tick=249 r=249 d=255 next=255 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=52 type=2 cpu=0 pid=38 job=2 tick=249 r=249 d=255 next=255 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=53 type=2 cpu=0 pid=38 job=2 tick=249 r=249 d=255 next=255 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=54 type=2 cpu=0 pid=38 job=2 tick=249 r=249 d=255 next=255 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=55 type=2 cpu=0 pid=38 job=2 tick=249 r=249 d=255 next=255 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=56 type=3 cpu=0 pid=38 job=2 tick=250 r=249 d=255 next=255 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=57 type=4 cpu=0 pid=38 job=2 tick=250 r=249 d=255 next=255 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=58 type=7 cpu=0 pid=38 job=2 tick=255 r=249 d=255 next=261 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=59 type=2 cpu=0 pid=38 job=2 tick=255 r=249 d=255 next=261 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=60 type=2 cpu=0 pid=38 job=2 tick=255 r=249 d=255 next=261 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=61 type=2 cpu=0 pid=38 job=2 tick=255 r=249 d=255 next=261 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=62 type=3 cpu=0 pid=38 job=2 tick=256 r=249 d=255 next=261 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=63 type=4 cpu=0 pid=38 job=2 tick=256 r=249 d=255 next=261 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=64 type=6 cpu=0 pid=38 job=2 tick=256 r=249 d=255 next=261 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=65 type=7 cpu=0 pid=38 job=2 tick=261 r=249 d=255 next=267 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=66 type=2 cpu=0 pid=38 job=2 tick=261 r=249 d=255 next=267 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=67 type=2 cpu=0 pid=38 job=2 tick=261 r=249 d=255 next=267 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=68 type=2 cpu=0 pid=38 job=2 tick=261 r=249 d=255 next=267 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=69 type=3 cpu=0 pid=38 job=2 tick=262 r=249 d=255 next=267 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=70 type=4 cpu=0 pid=38 job=2 tick=262 r=249 d=255 next=267 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=71 type=7 cpu=0 pid=38 job=2 tick=267 r=249 d=255 next=273 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=72 type=2 cpu=0 pid=38 job=2 tick=267 r=249 d=255 next=273 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=73 type=2 cpu=0 pid=38 job=2 tick=267 r=249 d=255 next=273 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=74 type=5 cpu=0 pid=38 job=2 tick=267 r=249 d=255 next=273 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=75 type=1 cpu=0 pid=38 job=3 tick=273 r=273 d=279 next=279 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=76 type=2 cpu=0 pid=38 job=3 tick=273 r=273 d=279 next=279 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=77 type=8 cpu=0 pid=32 job=0 tick=273 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+TRACE: events=78 lost=0
+EVENTS: releasQEMU: Terminated
+make[2]: Leaving directory '/home/buicongthanh_20233643/Projects/Real_time_scheduling'

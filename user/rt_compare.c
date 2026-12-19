@@ -273,20 +273,18 @@ main(int argc, char *argv[])
       int sample_blocks = 0;
       int sample_time = 0;
 
-      printf("CAL POLICY: %s\n",
-             policy == SCHED_EDF ? "edf" : "rm");
+      printf("CAL POLICY: %s\n", policy == SCHED_EDF ? "edf" : "rm");
 
       if (sched_setpolicy(policy) != 0 ||
-          calibrate(&sample_blocks, &sample_time) < 0 ||
-          sample_blocks <= 0 || sample_time <= 0) {
+          calibrate(&sample_blocks, &sample_time) < 0 || sample_blocks <= 0 ||
+          sample_time <= 0) {
         calibration_ok = 0;
         break;
       }
 
       // Chọn mẫu có thời gian thực thi trên mỗi block lớn hơn.
-      if (measured_blocks == 0 ||
-          (uint64)sample_time * measured_blocks >
-          (uint64)maximum_time * sample_blocks) {
+      if (measured_blocks == 0 || (uint64)sample_time * measured_blocks >
+                                    (uint64)maximum_time * sample_blocks) {
 
         measured_blocks = sample_blocks;
         maximum_time = sample_time;
@@ -296,28 +294,25 @@ main(int argc, char *argv[])
     if (!calibration_ok) {
       int restored = sched_setpolicy(original) == 0;
 
-      printf("CHECK restore policy: %s\n",
-             restored ? "PASS" : "FAIL");
+      printf("CHECK restore policy: %s\n", restored ? "PASS" : "FAIL");
 
       printf("PAIRED WORKLOAD RESULT: FAIL (calibration)\n");
       exit(1);
     }
 
-    printf("CAL SELECTED: blocks=%d milliticks=%d\n",
-           measured_blocks, maximum_time);
+    printf("CAL SELECTED: blocks=%d milliticks=%d\n", measured_blocks,
+           maximum_time);
 
     // Chuyển thời lượng mục tiêu thành số block cố định.
     for (int i = 0; i < NTASK; i++) {
-      uint64 numerator =
-          (uint64)measured_blocks * target[i] * CAL_SCALE;
+      uint64 numerator = (uint64)measured_blocks * target[i] * CAL_SCALE;
 
       uint64 amount = numerator / (uint64)maximum_time;
 
       if (amount < 1 || amount > 100000000) {
         int restored = sched_setpolicy(original) == 0;
 
-        printf("CHECK restore policy: %s\n",
-               restored ? "PASS" : "FAIL");
+        printf("CHECK restore policy: %s\n", restored ? "PASS" : "FAIL");
 
         printf("PAIRED WORKLOAD RESULT: FAIL (workload range)\n");
         exit(1);
@@ -325,9 +320,8 @@ main(int argc, char *argv[])
 
       blocks[i] = (int)amount;
 
-      printf("FIXED TASK %c: C=%d T=%d target=%d blocks=%d\n",
-             'A' + i, set[i].c, set[i].t,
-             target[i], blocks[i]);
+      printf("FIXED TASK %c: C=%d T=%d target=%d blocks=%d\n", 'A' + i,
+             set[i].c, set[i].t, target[i], blocks[i]);
     }
 
     printf("WORKLOAD: calibrated fixed blocks; "

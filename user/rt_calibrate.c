@@ -144,8 +144,8 @@ calibrate(int *measured_blocks, int *maximum_ticks)
     return -1;
   if (c.blocks <= 0 || c.minimum <= 0 || c.maximum < c.minimum)
     return -1;
-  printf("CAL: blocks=%d samples=%d total_milliticks=%d min=%d max=%d\n", c.blocks,
-         CAL_SAMPLES, c.total, c.minimum, c.maximum);
+  printf("CAL: blocks=%d samples=%d total_milliticks=%d min=%d max=%d\n",
+         c.blocks, CAL_SAMPLES, c.total, c.minimum, c.maximum);
   printf("CAL ATTEMPTS: %d/%d\n", c.attempts, CAL_ATTEMPTS);
   if (!calibration_stable(c.minimum, c.maximum)) {
     printf("CALIBRATION: FAIL (unstable measurements)\n");
@@ -153,8 +153,7 @@ calibrate(int *measured_blocks, int *maximum_ticks)
   }
   *measured_blocks = c.blocks;
   *maximum_ticks = c.slowest;
-  printf("CAL SLOWEST: milliticks=%d across all windows\n",
-       c.slowest);
+  printf("CAL SLOWEST: milliticks=%d across all windows\n", c.slowest);
   printf("CALIBRATION: PASS\n");
   return 0;
 }
