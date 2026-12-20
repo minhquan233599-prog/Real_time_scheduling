@@ -300,7 +300,7 @@ def validate_trace(run):
     print(f'CHECK {run["policy"].upper()} no deadline miss: PASS')
 
 
-def witness(run):
+def witness(run, *, for_plot=False):
     # Chỉ xét cửa sổ có đủ bằng chứng trong workload cố định của Dũng.
     # Không coi mọi job đã RELEASE là một tiến trình đang RUNNABLE.
     state = {}
@@ -361,6 +361,8 @@ def witness(run):
                 f'actual PID {e["pid"]}')
 
         result = (name, e["job"])
+        if for_plot:
+            return e["tick"], f"{name}{e['job']}"
         print(
             f'{run["policy"].upper()} ORDER: '
             f't={e["tick"] - origin} selected {name}{e["job"]}; '

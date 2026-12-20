@@ -250,8 +250,8 @@ test-repeat:
 benchmark:
 	@bash -eu -o pipefail -c '\
 		candidate=$$(git rev-parse --verify HEAD); \
-		mkdir -p docs/week7/benchmark; \
-		log_dir=$$(mktemp -d "docs/week7/benchmark/run-$$(date +%Y%m%d-%H%M%S)-XXXXXX"); \
+		mkdir -p docs/final/benchmark; \
+		log_dir=$$(mktemp -d "docs/final/benchmark/run-$$(date +%Y%m%d-%H%M%S)-XXXXXX"); \
 		printf "BENCHMARK LOG DIR: %s\n" "$$log_dir"; \
 		for cpus in 1 4; do \
 			out="$$log_dir/cpus$$cpus"; \
@@ -267,15 +267,21 @@ gantt:
 	log_dir="$(LOG_DIR)"; \
 	if [ -z "$$log_dir" ]; then \
 		result_file=$$(grep -lFx 'WEEK 7 SUITE: PASS' \
-			docs/week7/logs/run-*/results.txt 2>/dev/null | sort | tail -n 1); \
+			docs/final/tests/run-*/results.txt 2>/dev/null | sort | tail -n 1); \
 		if [ -z "$$result_file" ]; then \
-			printf 'Chưa tìm thấy lượt Week 7 đã PASS.\n' >&2; \
+			printf 'Chưa tìm thấy lượt kiểm thử RT đã PASS trong docs/final/tests. Có thể chỉ định LOG_DIR.\n' >&2; \
 			exit 1; \
 		fi; \
 		log_dir=$$(dirname "$$result_file"); \
 	fi; \
 	printf 'Dùng log: %s\n' "$$log_dir"; \
+	figure_dir="docs/final/gantt/$$(basename "$$log_dir")"; \
 	for cpus in 1 4; do \
+		out="$$figure_dir/cpus$$cpus"; \
+		mkdir -p "$$out"; \
+		status=0; \
 		python3 scripts/plot_rt_gantt.py "$$log_dir/cpus$$cpus.log" \
-			--out "docs/week7/figures/gantt/cpus$$cpus"; \
+			--out "$$out" >"$$out/checker.log" 2>&1 || status=$$?; \
+		cat "$$out/checker.log"; \
+		if [ "$$status" -ne 0 ]; then exit "$$status"; fi; \
 	done
