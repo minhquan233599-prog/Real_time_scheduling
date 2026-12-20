@@ -59,10 +59,10 @@ def draw(run, path):
             xpos = x(e["tick"])
             out.append(f'<line x1="{xpos:.2f}" y1="{ypos-7}" x2="{xpos:.2f}" y2="{ypos+33}" stroke="{color}" stroke-width="2"><title>{label}</title></line>')
     if taskset == "COMPARE":
-        tick, job = witness(run, for_plot=True)
+        name, job, tick = witness(run, report=False)
         xpos = x(tick)
         reason = "ưu tiên hạn chót sớm" if policy == "EDF" else "ưu tiên chu kỳ ngắn"
-        label = f"t={tick - origin} · {policy} chọn {job} ({reason})"
+        label = f"t={tick - origin} · {policy} chọn {name}{job} ({reason})"
         # Đặt nhãn về phía có nhiều chỗ trống hơn.
         offset, anchor = (6, "start") if xpos < width / 2 else (-6, "end")
         out += [
