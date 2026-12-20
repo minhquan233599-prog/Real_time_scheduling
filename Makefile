@@ -110,18 +110,12 @@ tags: $(OBJS)
 
 ULIB = $U/ulib.o $U/usys.o $U/printf.o $U/umalloc.o
 
-$U/_rt_compare: $U/rt_compare.o $U/rt_calibrate.o $(ULIB) $U/user.ld
-	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $U/rt_compare.o $U/rt_calibrate.o $(ULIB)
-	$(OBJDUMP) -S $@ > $U/rt_compare.asm
-	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $U/rt_compare.sym
-
-$U/_rt_w4test: $U/rt_w4test.o $U/rt_calibrate.o $(ULIB) $U/user.ld
-	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $U/rt_w4test.o $U/rt_calibrate.o $(ULIB)
-	$(OBJDUMP) -S $@ > $U/rt_w4test.asm
-	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $U/rt_w4test.sym
+$U/_rt_compare $U/_rt_w4test $U/_rt_edftest $U/_rt_rmtest: $U/rt_calibrate.o
+$U/_rt_edftest $U/_rt_rmtest: $U/rt_preempt.o
+$U/_rt_edftest $U/_rt_rmtest $U/_rt_w4test $U/_rt_policytest $U/_rttest: $U/rt_test.o
 
 _%: %.o $(ULIB) $U/user.ld
-	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $< $(ULIB)
+	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $(filter %.o,$^)
 	$(OBJDUMP) -S $@ > $*.asm
 	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $*.sym
 
@@ -171,9 +165,9 @@ UPROGS=\
 	$U/_rtstress\
 	$U/_rt_job_smoke\
 	$U/_rt_w4test\
-    $U/_rt_edftest\
-    $U/_rt_policytest\
-    $U/_rt_compare\
+	$U/_rt_edftest\
+	$U/_rt_policytest\
+	$U/_rt_compare\
 	$U/_rt_rmtest\
 	$U/_rt_admitprobe\
 	$U/_rt_tracetest
@@ -241,7 +235,7 @@ test:
 .PHONY: test-repeat
 test-repeat:
 	@failed=0; \
-	for run in 1 2 3 4 5; do \
+	for run in 1 2 3 4 5 6 7 8 9 10; do \
 		printf '\n=== make test %s/10 ===\n' "$$run"; \
 		if $(MAKE) test; then \
 			printf '[PASS] Lượt %s/10\n' "$$run"; \

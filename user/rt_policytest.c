@@ -1,7 +1,4 @@
-
-#include "kernel/types.h"
-#include "kernel/schedpolicy.h"
-#include "user/user.h"
+#include "user/rt_test.h"
 
 static int
 expect(char *name, int actual, int expected)
@@ -124,20 +121,11 @@ run_once(void)
 int
 main(int argc, char *argv[])
 {
-  int runs = 1;
-
-  if (argc == 2)
-    runs = atoi(argv[1]);
-  else if (argc != 1) {
-    fprintf(2, "usage: rt_policytest [runs]\n");
+  int runs = parse_runs(argc, argv);
+  if (!runs) {
+    fprintf(2, "usage: rt_policytest [1..100]\n");
     exit(1);
   }
-
-  if (runs < 1 || runs > 100) {
-    fprintf(2, "runs must be between 1 and 100\n");
-    exit(1);
-  }
-
   int original = sched_getpolicy();
 
   if (original != SCHED_EDF && original != SCHED_RM) {

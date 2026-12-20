@@ -363,7 +363,7 @@ def witness(run):
         result = (name, e["job"])
         print(
             f'{run["policy"].upper()} ORDER: '
-            f't={e["tick"] - origin} chọn {name}{e["job"]}; '
+            f't={e["tick"] - origin} selected {name}{e["job"]}; '
             f'dB={b["deadline"] - origin} '
             f'dC={c["deadline"] - origin} [PASS]'
         )
