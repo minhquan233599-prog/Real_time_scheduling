@@ -1,0 +1,89 @@
+LOG: docs/1ms/logs/run-OmqIqW/cpus1.log
+
+--- xv6 boot ---
+[RUN] T00 | Boot xv6 and reach the shell prompt
+[PASS] T00 | Boot xv6 and reach the shell prompt
+
+--- rt_admitprobe | Admission control ---
+[RUN] T01 | RM rejects an unschedulable task set
+[PASS] T01 | RM rejects an unschedulable task set
+[RUN] T02 | EDF accepts the task set rejected by RM
+[PASS] T02 | EDF accepts the task set rejected by RM
+[RUN] T03 | EDF accepts a task set at 100% utilization
+[PASS] T03 | EDF accepts a task set at 100% utilization
+[RUN] T04 | RM accepts a harmonic task set at 100% utilization
+[PASS] T04 | RM accepts a harmonic task set at 100% utilization
+[RUN] T05 | EDF rejects utilization above 100%
+[PASS] T05 | EDF rejects utilization above 100%
+[RUN] T06 | RM rejects utilization above 100%
+[PASS] T06 | RM rejects utilization above 100%
+[RUN] T07 | EDF rejects a zero period
+[PASS] T07 | EDF rejects a zero period
+[RUN] T08 | RM rejects a zero budget
+[PASS] T08 | RM rejects a zero budget
+[RUN] T09 | RM rejects a budget greater than the period
+[PASS] T09 | RM rejects a budget greater than the period
+[RUN] T10 | EDF accepts equal periods at 100% utilization
+[PASS] T10 | EDF accepts equal periods at 100% utilization
+[RUN] T11 | RM accepts equal periods at 100% utilization
+[PASS] T11 | RM accepts equal periods at 100% utilization
+[RUN] T12 | RM accepts a period of INT_MAX
+[PASS] T12 | RM accepts a period of INT_MAX
+
+--- rt_w4test | Job lifecycle, budget and deadline misses (10 runs) ---
+[RUN] RT stress suite (10 runs)
+W4 RUN 1: PASS
+W4 RUN 2: PASS
+W4 RUN 3: PASS
+W4 RUN 4: PASS
+W4 RUN 5: PASS
+W4 RUN 6: PASS
+W4 RUN 7: PASS
+W4 RUN 8: PASS
+W4 RUN 9: PASS
+W4 RUN 10: PASS
+[PASS] T13 | Release jobs on schedule (10/10)
+[PASS] T14 | Consume budget and reach zero (10/10)
+[PASS] T15 | Complete normal jobs without deadline misses (10/10)
+[PASS] T17 | Record a miss at D+1 (10/10)
+[PASS] T18 | Carry an unfinished job across a refill (10/10)
+[PASS] T19 | Count each late job once (10/10)
+[PASS] RT stress suite (10 runs)
+
+--- rt_compare | EDF and RM on identical task sets ---
+[RUN] SAFE
+[PASS] SAFE
+[RUN] COMPARE
+[PASS] COMPARE
+PAIR 1: SAFE
+[PASS] T20 | SAFE EDF trace and zero misses
+[PASS] T21 | SAFE RM trace and zero misses
+PAIR 2: COMPARE
+[PASS] T22 | COMPARE EDF trace and zero misses
+[PASS] T23 | COMPARE RM trace and zero misses
+[PASS] T24 | EDF selects C1 before B2
+[PASS] T25 | RM selects B2 before C1
+
+--- rt_job_smoke | 1 ms timer, job completion and syscall errors ---
+[RUN] T26 | RT job syscall and error handling
+TIMER: ticks=100 mean_us=1056 target_us=1000 [PASS]
+[PASS] T26 | RT job syscall and error handling
+
+--- rt_policytest | Scheduling policy changes ---
+[RUN] T27 | Scheduling policy and error handling
+[PASS] T27 | Scheduling policy and error handling
+
+--- rt_tracetest | Trace control and read errors ---
+[RUN] Trace syscall error handling
+[PASS] T28 | Reject invalid trace command (got=-1 expected=-1)
+[PASS] T29 | Reject repeated trace start (got=-1 expected=-1)
+[PASS] T30 | Reject negative trace index (got=-1 expected=-1)
+[PASS] T31 | Reject trace read while recording (got=-1 expected=-1)
+[PASS] T32 | Reject invalid destination address (got=-1 expected=-1)
+[PASS] T33 | Read at end of trace (got=0 expected=0)
+[PASS] Trace syscall error handling
+
+--- rttest | Registration and resource cleanup ---
+[RUN] T34 | Registration, retry, fork, exit and kill
+[PASS] T34 | Registration, retry, fork, exit and kill
+1 ms core CPUS=1: PASS (T00-T34)

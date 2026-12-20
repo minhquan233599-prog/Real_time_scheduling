@@ -214,11 +214,18 @@ def test_usertests(test=""):
     q.stop()
 
 def test_rt_week7():
+    run_rt_suite(core_1ms=False)
+
+def test_rt_1ms():
+    run_rt_suite(core_1ms=True)
+
+def run_rt_suite(core_1ms):
     from pathlib import Path
 
     cpus = os.environ.get("CPUS", "3")
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    default_log = f"docs/week7/logs/run-{stamp}-{os.getpid()}/cpus{cpus}.log"
+    group = "1ms" if core_1ms else "week7"
+    default_log = f"docs/{group}/logs/run-{stamp}-{os.getpid()}/cpus{cpus}.log"
     log = Path(os.environ.get("RT_SUITE_LOG", default_log))
     print(f"LOG: {log}", flush=True)
     if os.environ.get("RT_HOST_CHECKED") != "1":
@@ -329,8 +336,9 @@ def test_rt_week7():
             raise
         print(f"[PASS] {boot_label}", flush=True)
 
-        section("rt_rmtest pages | Initial free pages")
-        pages_before = page_snapshot("before")
+        if not core_1ms:
+            section("rt_rmtest pages | Initial free pages")
+            pages_before = page_snapshot("before")
 
         section("rt_admitprobe | Admission control")
         for index, args in enumerate(admissions, start=1):
@@ -388,6 +396,7 @@ def test_rt_week7():
         run_case(
             "T26 | RT job syscall and error handling",
             "rt_job_smoke",
+            r"(?m)^TIMER: ticks=\d+ mean_us=\d+ target_us=1000 \[PASS\]",
             r"RT JOB SMOKE: PASS",
         )
 
@@ -414,6 +423,10 @@ def test_rt_week7():
         section("rttest | Registration and resource cleanup")
         run_case("T34 | Registration, retry, fork, exit and kill",
                  "rttest", r"RT SYSCALL SUITE: PASS")
+
+        if core_1ms:
+            print(f"1 ms core CPUS={cpus}: PASS (T00-T34)")
+            return
 
         section("rt_edftest | Earliest Deadline First")
         run_case("T35 | EDF order, PID tie-break, fallback and preemption",

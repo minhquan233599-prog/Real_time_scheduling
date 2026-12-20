@@ -583,6 +583,11 @@ rt_pick_next(int cpu, int start)
       struct proc *p = &proc[(start + n) % NPROC];
 
       acquire(&p->lock);
+      // p->lock protects state. Only runnable entries need RT metadata.
+      if (p->state != RUNNABLE) {
+        release(&p->lock);
+        continue;
+      }
       acquire(&rt_lock);
 
       int cls = rt_dispatch_class_locked(p, cpu);

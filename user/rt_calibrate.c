@@ -1,6 +1,5 @@
 #include "kernel/types.h"
 #include "kernel/param.h"
-#include "kernel/riscv.h"
 #include "user/user.h"
 #include "user/rt_workload.h"
 
@@ -47,14 +46,12 @@ read_full(int fd, void *buffer, int size)
 static int
 measure_blocks(int blocks)
 {
-  uint64 start = r_time();
-
+  // Worker RT duy nhất chạy trên CPU 0. Đếm tick thực tế như kernel
+  // trừ budget, kể cả khi QEMU giao ngắt chậm hơn chu kỳ danh định.
+  uint start = uptime();
   run_blocks(blocks);
-
-  uint64 elapsed = r_time() - start;
-
-  // Chuyển sang đơn vị 1/1000 tick.
-  uint64 scaled = elapsed * CAL_SCALE / TIMER_INTERVAL;
+  uint ticks = (uint)uptime() - start;
+  uint64 scaled = (uint64)ticks * CAL_SCALE;
 
   if (scaled > 2147483647ULL)
     return -1;
@@ -122,6 +119,10 @@ calibrate(int *measured_blocks, int *maximum_ticks)
       if (calibration_stable(c.minimum, c.maximum) ||
           c.attempts == CAL_ATTEMPTS)
         break;
+      // Đo lâu hơn để giảm ảnh hưởng của một lần host tạm dừng QEMU.
+      // Mỗi cửa sổ luôn dùng cùng số block cho cả ba mẫu.
+      if (c.blocks <= CAL_MAX_BLOCKS / 2)
+        c.blocks *= 2;
     }
 
     int sent = write(channel[1], &c, sizeof(c));
@@ -139,6 +140,7 @@ calibrate(int *measured_blocks, int *maximum_ticks)
     return -1;
   if (c.blocks <= 0 || c.minimum <= 0 || c.maximum < c.minimum)
     return -1;
+  printf("CAL CLOCK: uptime (guest ticks)\n");
   printf("CAL: blocks=%d samples=%d total_milliticks=%d min=%d max=%d\n",
          c.blocks, CAL_SAMPLES, c.total, c.minimum, c.maximum);
   printf("CAL ATTEMPTS: %d/%d\n", c.attempts, CAL_ATTEMPTS);

@@ -8,7 +8,10 @@
 
 #define NTASK      3
 #define NJOB       3
-#define TIME_SCALE 10
+// Give short jobs headroom for bursts of QEMU jitter at 1 ms.
+// Scale C and T together to preserve each reservation's utilization.
+#define SAFE_SCALE 20
+#define COMPARE_SCALE 30
 
 struct task {
   int c;
@@ -17,22 +20,22 @@ struct task {
 };
 
 // Thứ tự luôn là A, B, C; mỗi cặp lưu C trước, T sau.
-static struct task safe_set[NTASK] = {{1 * TIME_SCALE, 4 * TIME_SCALE},
-                                      {2 * TIME_SCALE, 5 * TIME_SCALE},
-                                      {1 * TIME_SCALE, 10 * TIME_SCALE}};
+static struct task safe_set[NTASK] = {{SAFE_SCALE, 4 * SAFE_SCALE},
+                                      {2 * SAFE_SCALE, 5 * SAFE_SCALE},
+                                      {SAFE_SCALE, 10 * SAFE_SCALE}};
 
 // Bộ tác vụ dành riêng cho compare test
 static struct task compare_set[NTASK] = {
-  {6, 40},   // A
-  {8, 60},   // B
-  // Start C1 after A2 is released and before B2 (tick 60). Once C1
-  // starts computing it stays runnable across the EDF/RM decision.
-  {72, 110, 48}, // C
+  {6 * COMPARE_SCALE / 10, 4 * COMPARE_SCALE}, // A
+  {8 * COMPARE_SCALE / 10, 6 * COMPARE_SCALE}, // B
+  // Start C1 about 16 ticks before B2. Its 30-tick workload should
+  // still be runnable when the scheduler chooses between B2 and C1.
+  {72 * COMPARE_SCALE / 10, 11 * COMPARE_SCALE, 6 * COMPARE_SCALE - 16},
 };
 
 // Thời lượng tính toán mục tiêu, đơn vị tick.
 static const int safe_target[NTASK] = {2, 4, 2};
-static const int compare_target[NTASK] = {1, 2, 20};
+static const int compare_target[NTASK] = {1, 2, 30};
 
 static int pids[NTASK];
 
@@ -65,6 +68,7 @@ input_hash(struct task *set, int *blocks)
 static void
 worker(struct task task, int blocks, int gate, int ready_fd)
 {
+  uint start = task.initial_delay ? uptime() : 0;
   int rc = sched_setdeadline(task.t, task.c);
   char result = rc == 0 ? 'R' : 'F';
   int sent = write(ready_fd, &result, 1);
@@ -78,8 +82,13 @@ worker(struct task task, int blocks, int gate, int ready_fd)
   close(gate);
   if (received != 1)
     exit(1);
-  if (task.initial_delay && pause(task.initial_delay) < 0)
-    exit(1);
+  // Count registration and gate contention towards C1's start offset.
+  if (task.initial_delay) {
+    uint elapsed = (uint)uptime() - start;
+    uint offset = task.initial_delay;
+    if (elapsed < offset && pause(offset - elapsed) < 0)
+      exit(1);
+  }
   for (int job = 0; job < NJOB; job++) {
     run_blocks(blocks);
     // Báo hoàn thành rồi chờ kỳ tiếp theo trước khi trở lại user.
@@ -128,14 +137,15 @@ run_workload(int policy, const char *name, struct task *set, int *blocks)
     return 0;
   }
   printf("\nSOURCE=XV6 policy=%s set=%s jobs=%d time_scale=%d input_hash=%x\n",
-         policy == SCHED_EDF ? "edf" : "rm", name, NJOB, TIME_SCALE,
+         policy == SCHED_EDF ? "edf" : "rm", name, NJOB,
+         set == safe_set ? SAFE_SCALE : COMPARE_SCALE,
          input_hash(set, blocks));
   printf("WORKLOAD MODE: fixed-blocks\n");
   for (int i = 0; i < NTASK; i++) {
     printf("INPUT %c: C=%d T=%d blocks=%d\n", 'A' + i, set[i].c, set[i].t,
            blocks[i]);
     if (set[i].initial_delay)
-      printf("INITIAL DELAY %c: %d ticks after gate\n", 'A' + i,
+      printf("INITIAL DELAY %c: %d ticks from registration start\n", 'A' + i,
              set[i].initial_delay);
     pids[i] = -1;
   }

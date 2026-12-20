@@ -232,6 +232,23 @@ test-rt-state:
 test:
 	+bash scripts/test_inodes.sh
 
+.PHONY: test-1ms
+test-1ms: all
+	@bash -ec 'set -o pipefail; \
+		dirty=False; if [[ -n "$$(git status --porcelain)" ]]; then dirty=True; fi; \
+		mkdir -p docs/1ms/logs; \
+		dir=$$(mktemp -d docs/1ms/logs/run-XXXXXX); \
+		echo "LOG DIR: $$dir"; \
+		python3 scripts/test_rt_kernel.py 2>&1 | tee "$$dir/host.log"; \
+		failed=0; \
+		for cpu in 1 4; do \
+			CPUS=$$cpu RT_HOST_CHECKED=1 RT_SUITE_DIRTY=$$dirty \
+			RT_SUITE_LOG="$$dir/cpus$$cpu.log" python3 -u test-xv6.py rt_1ms \
+				2>&1 | tee "$$dir/cpus$$cpu-summary.log" || failed=1; \
+		done; \
+		if (( failed )); then echo "1 ms core: FAIL"; exit 1; fi; \
+		echo "1 ms core: PASS"'
+
 .PHONY: test-repeat
 test-repeat:
 	@failed=0; \
