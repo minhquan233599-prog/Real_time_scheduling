@@ -13,6 +13,7 @@
 struct task {
   int c;
   int t;
+  int initial_delay;
 };
 
 // Thứ tự luôn là A, B, C; mỗi cặp lưu C trước, T sau.
@@ -24,12 +25,14 @@ static struct task safe_set[NTASK] = {{1 * TIME_SCALE, 4 * TIME_SCALE},
 static struct task compare_set[NTASK] = {
   {6, 40},   // A
   {8, 60},   // B
-  {72, 110}, // C
+  // Start C1 after A2 is released and before B2 (tick 60). Once C1
+  // starts computing it stays runnable across the EDF/RM decision.
+  {72, 110, 48}, // C
 };
 
 // Thời lượng tính toán mục tiêu, đơn vị tick.
-static const int safe_target[NTASK] = {5, 10, 5};
-static const int compare_target[NTASK] = {3, 4, 60};
+static const int safe_target[NTASK] = {2, 4, 2};
+static const int compare_target[NTASK] = {1, 2, 20};
 
 static int pids[NTASK];
 
@@ -51,6 +54,7 @@ input_hash(struct task *set, int *blocks)
   for (int i = 0; i < NTASK; i++) {
     hash = hash_number(hash, set[i].c);
     hash = hash_number(hash, set[i].t);
+    hash = hash_number(hash, set[i].initial_delay);
     hash = hash_number(hash, blocks[i]);
   }
   // Không đưa policy vào hash; hai policy dùng cùng đầu vào.
@@ -73,6 +77,8 @@ worker(struct task task, int blocks, int gate, int ready_fd)
   int received = read(gate, &token, 1);
   close(gate);
   if (received != 1)
+    exit(1);
+  if (task.initial_delay && pause(task.initial_delay) < 0)
     exit(1);
   for (int job = 0; job < NJOB; job++) {
     run_blocks(blocks);
@@ -128,6 +134,9 @@ run_workload(int policy, const char *name, struct task *set, int *blocks)
   for (int i = 0; i < NTASK; i++) {
     printf("INPUT %c: C=%d T=%d blocks=%d\n", 'A' + i, set[i].c, set[i].t,
            blocks[i]);
+    if (set[i].initial_delay)
+      printf("INITIAL DELAY %c: %d ticks after gate\n", 'A' + i,
+             set[i].initial_delay);
     pids[i] = -1;
   }
   int gate[2], ready_pipe[2];

@@ -112,7 +112,7 @@ check_event(struct rt_trace_event *e, int index)
       if (s->awaiting_boundary_release) {
         int on_time = s->complete && e->job_id == s->job_id + 1 &&
                       e->release == s->deadline && e->tick == s->deadline &&
-                      e->misses == 0;
+                      e->misses == expected_misses;
         s->boundary_followups++;
         s->boundary_releases_ok += on_time;
         s->awaiting_boundary_release = 0;
@@ -441,7 +441,9 @@ main(int argc, char *argv[])
     exit(1);
   }
 
-  overrun_blocks = blocks_for_ticks(4);
+  // With a one-tick budget, leave ample work for at least two refills
+  // even when the host delays a timer interrupt during a short burst.
+  overrun_blocks = blocks_for_ticks(8);
 
   if (overrun_blocks <= 0) {
     sched_setpolicy(saved_policy);

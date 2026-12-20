@@ -262,7 +262,7 @@ def test_rt_week7():
         while time.monotonic() < deadline:
             q.read()
             if progress:
-                q.progress(r"^(W4 RUN [0-9]+:|\[(?:PASS|FAIL)\] T(?:2[89]|3[0-3]) \|)")
+                q.progress(r"^(TIMER:|W4 RUN [0-9]+:|\[(?:PASS|FAIL)\] T(?:2[89]|3[0-3]) \|)")
             output = q.output[offset:]
             if q.proc.poll() is not None or re.search(
                 r"(?m)^panic:", output
@@ -384,7 +384,7 @@ def test_rt_week7():
         if check.returncode:
             raise RuntimeError(f"Trace validation failed. See {order_log}")
 
-        section("rt_job_smoke | Job completion and syscall errors")
+        section("rt_job_smoke | 1 ms timer, job completion and syscall errors")
         run_case(
             "T26 | RT job syscall and error handling",
             "rt_job_smoke",
