@@ -148,6 +148,29 @@ main(void)
   puts("RT STATE: only CPU 0 advances RT clock PASS");
   proc[0].rt.active = 0;
   assert(rt_finish_current_job() == -1);
+
+  setup();
+  proc[0].rt.cbs = 1;
+  assert(rt_finish_current_job() == -1);
+  advance(101, 1);
+  advance(102, 0);
+  rt_cbs_wakeup(&proc[0]);
+  assert(events[count - 1].type == RT_EV_CBS_WAKE && events[count - 1].aux == 0);
+  assert(proc[0].rt.remaining == 1 && proc[0].rt.deadline == 106);
+  advance(104, 0);
+  rt_cbs_wakeup(&proc[0]);
+  assert(events[count - 1].type == RT_EV_CBS_WAKE && events[count - 1].aux == 1);
+  assert(proc[0].rt.remaining == 2 && proc[0].rt.deadline == 110);
+  advance(106, 1);
+  rt_cbs_wakeup(&proc[0]);
+  advance(109, 0);
+  assert(events[count - 1].type == RT_EV_BUDGET0);
+  assert(proc[0].rt.job_state == RT_JOB_THROTTLED);
+  advance(110, 0);
+  assert(events[count - 1].type == RT_EV_REFILL && events[count - 1].tick == 110);
+  assert(proc[0].rt.remaining == 2 && proc[0].rt.deadline == 116);
+  assert(proc[0].rt.deadline_misses == 0);
+  puts("CBS STATE: wakeup, throttling and deadline replenishment PASS");
   puts("RT STATE SUITE: PASS");
   return 0;
 }

@@ -26,6 +26,7 @@ int pause(int);
 int uptime(void);
 int sync(void);
 int sched_setdeadline(int period, int runtime);
+int sched_setcbs(int period, int budget);
 int rt_job_done(void);
 int sched_setpolicy(int policy);
 int sched_getpolicy(void);

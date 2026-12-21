@@ -99,12 +99,13 @@ struct rt_meta {
   int active;        // Vòng đời job đã được khởi tạo đầy đủ.
   int pinned;        // Ràng buộc process chạy trên CPU 0.
   int kernel_resume; // Cần tiếp tục đường kernel trước khi chặn workload.
+  int cbs;           // Hard CBS reservation under EDF.
 
   enum rt_jobstate job_state;
   int remaining; // Budget còn lại của job.
 
   uint64 release;         // Thời điểm job được phép bắt đầu.
-  uint64 deadline;        // Deadline tuyệt đối của job.
+  uint64 deadline;        // Absolute job deadline, or CBS server deadline.
   uint64 next_release;    // Mốc xử lý kỳ tiếp theo.
   uint64 job_id;          // Số thứ tự job.
   uint64 deadline_misses; // Số job đã được ghi nhận trễ hạn.

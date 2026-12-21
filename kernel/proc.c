@@ -583,6 +583,11 @@ rt_pick_next(int cpu, int start)
       struct proc *p = &proc[(start + n) % NPROC];
 
       acquire(&p->lock);
+      // p->lock protects state. Only runnable entries need RT metadata.
+      if (p->state != RUNNABLE) {
+        release(&p->lock);
+        continue;
+      }
       acquire(&rt_lock);
 
       int cls = rt_dispatch_class_locked(p, cpu);
@@ -832,6 +837,7 @@ wakeup(void *chan)
       // If this waiting process has gotten so far as to actually
       // go to sleep, also set it back to RUNNING.
       if (p->state == SLEEPING) {
+        rt_cbs_wakeup(p);
         p->state = RUNNABLE;
       }
     }

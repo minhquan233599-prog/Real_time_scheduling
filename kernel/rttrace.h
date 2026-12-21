@@ -13,7 +13,8 @@ enum rt_trace_type {
   RT_EV_COMPLETE,    // Tiến trình báo hoàn thành job.
   RT_EV_MISS,        // Job bị trễ deadline.
   RT_EV_REFILL,      // Cấp lại budget cho job còn dang dở.
-  RT_EV_NORMAL
+  RT_EV_NORMAL,
+  RT_EV_CBS_WAKE // aux = 1 when wakeup resets budget and deadline.
 };
 
 // Lệnh điều khiển bộ ghi trace.
