@@ -22,3 +22,8 @@ mốc. Tiêu đề Gantt CBS đọc độ dài tick danh định từ log.
 Bộ `make test-cbs` cũng chạy ca ngủ/thức trên mỗi cấu hình QEMU. Các dòng
 `CBS WAKE TRACE` ghi lại một lần giữ nguyên budget và deadline, cùng một lần
 khởi tạo lại theo quy tắc CBS. Ca này có kết quả riêng `CBS sleep/wakeup: PASS`.
+
+Ca `CBS two servers` chạy 10 vòng riêng trên mỗi cấu hình. A có `Q=8, P=40`,
+B có `Q=12, P=80`, và cả hai luôn còn việc sau khi mở cổng. Trace xác nhận B
+được chọn trong lúc A có hạn chót sớm hơn nhưng đang bị chặn do hết budget.
+Checker cũng kiểm tra budget và mốc nạp lại riêng của cả hai server.

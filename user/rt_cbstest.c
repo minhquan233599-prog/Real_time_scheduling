@@ -124,7 +124,69 @@ verify_trace(int count, int server, int peer, int export_trace)
 }
 
 static int
-isolation(int export_trace)
+verify_competition(int count, int server, int peer, int report)
+{
+  struct {
+    uint64 deadline;
+    int remaining;
+    int throttled;
+    int refills;
+  } state[2] = {{0}};
+  const int periods[] = {PERIOD, PEER_PERIOD};
+  const int budgets[] = {BUDGET, PEER_BUDGET};
+  int peer_awake = 0, handed_off = 0;
+  for (int i = 0; i < count; i++) {
+    struct rt_trace_event e;
+    if (rt_trace_read(i, &e) != 1)
+      return 0;
+    if (e.pid != server && e.pid != peer)
+      continue;
+    int k = e.pid == peer;
+    if (e.type == RT_EV_RELEASE || e.type == RT_EV_REFILL) {
+      if (e.remaining != budgets[k] || e.deadline != e.tick + periods[k])
+        return 0;
+      if (e.type == RT_EV_REFILL) {
+        if (!state[k].throttled || e.tick != state[k].deadline)
+          return 0;
+        if (report && !state[k].refills)
+          printf("CBS PAIR TRACE: %c refilled at %lu, new deadline=%lu\n",
+                 'A' + k, e.tick, e.deadline);
+        state[k].refills++;
+      }
+      state[k].deadline = e.deadline;
+      state[k].remaining = e.remaining;
+      state[k].throttled = 0;
+    } else if (e.type == RT_EV_CBS_WAKE) {
+      if (k)
+        peer_awake = 1;
+      state[k].deadline = e.deadline;
+      state[k].remaining = e.remaining;
+    } else if (e.type == RT_EV_TICK) {
+      if (e.cpu != 0 || state[k].throttled ||
+          e.aux != state[k].remaining || e.remaining != --state[k].remaining)
+        return 0;
+    } else if (e.type == RT_EV_BUDGET0) {
+      if (state[k].throttled || state[k].remaining != 0)
+        return 0;
+      state[k].throttled = 1;
+    } else if (e.type == RT_EV_DISPATCH && e.aux == RT_TRACE_EDF) {
+      if (e.cpu != 0 || state[k].throttled)
+        return 0;
+      if (k && peer_awake && state[0].deadline < state[1].deadline) {
+        if (!state[0].throttled)
+          return 0;
+        if (report && !handed_off)
+          printf("CBS PAIR TRACE: B dispatched at %lu while A throttled until %lu\n",
+                 e.tick, state[0].deadline);
+        handed_off = 1;
+      }
+    }
+  }
+  return handed_off && state[0].refills > 0 && state[1].refills > 0;
+}
+
+static int
+run_pair(int competing, int export_trace)
 {
   int ready[2], gate[2];
   if (pipe(ready) < 0)
@@ -142,16 +204,25 @@ isolation(int export_trace)
     char token;
     close(ready[0]);
     close(gate[1]);
-    if (sched_setdeadline(PEER_PERIOD, PEER_BUDGET) != 0 ||
+    int rc = competing ? sched_setcbs(PEER_PERIOD, PEER_BUDGET) :
+                         sched_setdeadline(PEER_PERIOD, PEER_BUDGET);
+    if (rc != 0 ||
         write(ready[1], "r", 1) != 1 || read(gate[0], &token, 1) != 1)
       exit(1);
+    if (competing) {
+      for (;;)
+        asm volatile("" ::: "memory");
+    }
     exit(rt_job_done() != 0);
   }
   close(ready[1]);
   close(gate[0]);
   char token;
-  if (peer > 0 && read(ready[0], &token, 1) == 1)
+  if (peer > 0 && read(ready[0], &token, 1) == 1) {
+    if (competing)
+      pause(3); // Let B block in read before A opens the gate.
     server = fork();
+  }
   if (server == 0) {
     if (sched_setcbs(PERIOD, BUDGET) != 0 || write(gate[1], "g", 1) != 1)
       exit(1);
@@ -161,9 +232,14 @@ isolation(int export_trace)
   close(ready[0]);
   close(gate[1]);
   if (server > 0) {
-    ok = child_passed(peer);
-    if (ok)
-      pause(PERIOD + 1);
+    if (competing) {
+      ok = pause(PERIOD + PEER_PERIOD) == 0;
+      kill(peer);
+    } else {
+      ok = child_passed(peer);
+      if (ok)
+        pause(PERIOD + 1);
+    }
     kill(server);
     // The server exits after kill. Reap any peer still present on failure.
     while (wait(0) > 0)
@@ -174,8 +250,11 @@ isolation(int export_trace)
   if (!tracing)
     return 0;
   int count = rt_trace_ctl(RT_TRACE_STOP);
-  return ok && count > 0 && rt_trace_ctl(RT_TRACE_LOST) == 0 &&
-         verify_trace(count, server, peer, export_trace);
+  if (!ok || count <= 0 || rt_trace_ctl(RT_TRACE_LOST) != 0)
+    return 0;
+  if (competing)
+    return verify_competition(count, server, peer, export_trace);
+  return verify_trace(count, server, peer, export_trace);
 }
 
 static int
@@ -259,12 +338,18 @@ main(void)
   }
   int passes = 0;
   for (int i = 1; ok && i <= RUNS; i++) {
-    int pass = isolation(i == 1);
+    int pass = run_pair(0, i == 1);
     printf("CBS RUN %d: %s\n", i, pass ? "PASS" : "FAIL");
     passes += pass;
   }
+  int competing_passes = 0;
+  for (int i = 1; ok && i <= RUNS; i++)
+    competing_passes += run_pair(1, i == 1);
+  int competing_ok = competing_passes == RUNS;
+  printf("CBS two servers: %d/%d %s\n", competing_passes, RUNS,
+         competing_ok ? "PASS" : "FAIL");
   ok &= sched_setpolicy(original) == 0;
-  ok &= passes == RUNS;
+  ok &= passes == RUNS && competing_ok;
   printf("CBS RESULT: %d/%d %s\n", passes, RUNS, ok ? "PASS" : "FAIL");
   exit(!ok);
 }
