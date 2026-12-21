@@ -6,6 +6,7 @@ import shlex
 import subprocess
 import tempfile
 
+print("\n========== HOST | Kernel state transitions ==========", flush=True)
 root = Path(__file__).resolve().parent.parent
 with tempfile.TemporaryDirectory(prefix="xv6-rt-state-") as directory:
     binary = str(Path(directory) / "rt-state-test")

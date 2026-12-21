@@ -1,13 +1,8 @@
-#include "kernel/types.h"
+#include "user/rt_test.h"
 #include "kernel/param.h"
-#include "kernel/rttrace.h"
-#include "user/user.h"
-#include "kernel/riscv.h"
-#include "kernel/schedpolicy.h"
-#include "user/rt_workload.h"
 
 #define MAX_TRACKED 8
-
+static int overrun_blocks;
 // Trạng thái kỳ vọng của từng tiến trình, dựng lại từ trace.
 struct tracked_job {
   int pid;
@@ -75,13 +70,6 @@ find_job(int pid)
   }
 
   return 0;
-}
-
-static int
-report(const char *name, int ok)
-{
-  printf("CHECK %s: %s\n", name, ok ? "PASS" : "FAIL");
-  return ok;
 }
 
 static void
@@ -260,31 +248,6 @@ check_event(struct rt_trace_event *e, int index)
   }
 }
 
-// Tạo một tiến trình thực hiện ba lần báo hoàn thành job.
-static int
-spawn_periodic(int period)
-{
-  int pid = fork();
-
-  if (pid != 0)
-    return pid;
-
-  if (sched_setdeadline(period, 2) != 0)
-    exit(1);
-
-  for (int job = 0; job < 3; job++) {
-    // Workload ngắn; không dùng vòng lặp này để đo CPU time chính xác.
-    for (volatile int n = 0; n < 20000; n++) {
-    }
-
-    // Lệnh chỉ trở về user khi job kỳ sau được phép chạy.
-    if (rt_job_done() != 0)
-      exit(1);
-  }
-
-  exit(0);
-}
-
 // Tạo workload cố ý kéo dài để xuất hiện budget hết và deadline miss.
 static int
 spawn_overrun(void)
@@ -299,8 +262,8 @@ spawn_overrun(void)
 
   // Hai job liên tiếp của cùng PID phải tạo hai lần tăng counter.
   for (int job = 0; job < 2; job++) {
-    // Stay unfinished across three periods, with bounded polling.
-    run_elapsed(18);
+    // Execute a fixed workload exceeding the per-period budget.
+    run_blocks(overrun_blocks);
 
     if (rt_job_done() != 0)
       exit(1);
@@ -454,43 +417,14 @@ run_once(void)
   return ok;
 }
 
-// Đếm số trang RAM có thể cấp phát, rồi trả lại toàn bộ.
-// Dùng sbrk cấp phát ngay của bản xv6 hiện tại.
-static int
-countfree(void)
-{
-  int n = 0;
-  uint64 sz0 = (uint64)sbrk(0);
-
-  while (sbrk(PGSIZE) != SBRK_ERROR)
-    n++;
-
-  // Kiểm tra việc trả lại bộ nhớ vừa xin.
-  int allocated = (int)((uint64)sbrk(0) - sz0);
-
-  if (allocated > 0 && sbrk(-allocated) == SBRK_ERROR)
-    return -1;
-
-  return n;
-}
-
 int
 main(int argc, char *argv[])
 {
-  int runs = 1;
-
-  if (argc == 2)
-    runs = atoi(argv[1]);
-  else if (argc != 1) {
-    fprintf(2, "usage: rt_w4test [runs]\n");
+  int runs = parse_runs(argc, argv);
+  if (!runs) {
+    fprintf(2, "usage: rt_w4test [1..100]\n");
     exit(1);
   }
-
-  if (runs < 1 || runs > 100) {
-    fprintf(2, "runs must be between 1 and 100\n");
-    exit(1);
-  }
-
   int saved_policy = sched_getpolicy();
   if (saved_policy < 0 || sched_setpolicy(SCHED_EDF) != 0) {
     printf("W4 SUITE: FAIL (select EDF)\n");
@@ -506,6 +440,16 @@ main(int argc, char *argv[])
     printf("W4 SUITE: FAIL\n");
     exit(1);
   }
+
+  overrun_blocks = blocks_for_ticks(4);
+
+  if (overrun_blocks <= 0) {
+    sched_setpolicy(saved_policy);
+    printf("W4 SUITE: FAIL (calibration)\n");
+    exit(1);
+  }
+
+  printf("W4 OVERRUN: blocks=%d\n", overrun_blocks);
 
   int passed = 0;
 

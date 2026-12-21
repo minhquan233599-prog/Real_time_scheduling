@@ -1,5 +1,9 @@
 K=kernel
 U=user
+.DEFAULT_GOAL := all
+
+.PHONY: all
+all: $K/kernel fs.img
 
 OBJS = \
   $K/entry.o \
@@ -106,13 +110,12 @@ tags: $(OBJS)
 
 ULIB = $U/ulib.o $U/usys.o $U/printf.o $U/umalloc.o
 
-$U/_rt_compare: $U/rt_compare.o $U/rt_calibrate.o $(ULIB) $U/user.ld
-	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $U/rt_compare.o $U/rt_calibrate.o $(ULIB)
-	$(OBJDUMP) -S $@ > $U/rt_compare.asm
-	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $U/rt_compare.sym
+$U/_rt_compare $U/_rt_w4test $U/_rt_edftest $U/_rt_rmtest: $U/rt_calibrate.o
+$U/_rt_edftest $U/_rt_rmtest: $U/rt_preempt.o
+$U/_rt_edftest $U/_rt_rmtest $U/_rt_w4test $U/_rt_policytest $U/_rttest: $U/rt_test.o
 
 _%: %.o $(ULIB) $U/user.ld
-	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $< $(ULIB)
+	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $(filter %.o,$^)
 	$(OBJDUMP) -S $@ > $*.asm
 	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $*.sym
 
@@ -162,9 +165,9 @@ UPROGS=\
 	$U/_rtstress\
 	$U/_rt_job_smoke\
 	$U/_rt_w4test\
-    $U/_rt_edftest\
-    $U/_rt_policytest\
-    $U/_rt_compare\
+	$U/_rt_edftest\
+	$U/_rt_policytest\
+	$U/_rt_compare\
 	$U/_rt_rmtest\
 	$U/_rt_admitprobe\
 	$U/_rt_tracetest
@@ -228,3 +231,57 @@ test-rt-state:
 .PHONY: test
 test:
 	+bash scripts/test_inodes.sh
+
+.PHONY: test-repeat
+test-repeat:
+	@failed=0; \
+	for run in 1 2 3 4 5 6 7 8 9 10; do \
+		printf '\n=== make test %s/10 ===\n' "$$run"; \
+		if $(MAKE) test; then \
+			printf '[PASS] Lượt %s/10\n' "$$run"; \
+		else \
+			printf '[FAIL] Lượt %s/10\n' "$$run"; \
+			failed=1; \
+		fi; \
+	done; \
+	exit "$$failed"
+
+.PHONY: benchmark
+benchmark:
+	@bash -eu -o pipefail -c '\
+		candidate=$$(git rev-parse --verify HEAD); \
+		mkdir -p docs/final/benchmark; \
+		log_dir=$$(mktemp -d "docs/final/benchmark/run-$$(date +%Y%m%d-%H%M%S)-XXXXXX"); \
+		printf "BENCHMARK LOG DIR: %s\n" "$$log_dir"; \
+		for cpus in 1 4; do \
+			out="$$log_dir/cpus$$cpus"; \
+			mkdir -p "$$out"; \
+			printf "\n[RUN] Benchmark CPUS=%s\n" "$$cpus"; \
+			python3 -u scripts/benchmark_stock.py --candidate "$$candidate" \
+				--cpus "$$cpus" --out "$$out" 2>&1 | tee "$$out/summary.log"; \
+		done'
+
+.PHONY: gantt
+gantt:
+	@set -e; \
+	log_dir="$(LOG_DIR)"; \
+	if [ -z "$$log_dir" ]; then \
+		result_file=$$(grep -lFx 'WEEK 7 SUITE: PASS' \
+			docs/final/tests/run-*/results.txt 2>/dev/null | sort | tail -n 1); \
+		if [ -z "$$result_file" ]; then \
+			printf 'Chưa tìm thấy lượt kiểm thử RT đã PASS trong docs/final/tests. Có thể chỉ định LOG_DIR.\n' >&2; \
+			exit 1; \
+		fi; \
+		log_dir=$$(dirname "$$result_file"); \
+	fi; \
+	printf 'Dùng log: %s\n' "$$log_dir"; \
+	figure_dir="docs/final/gantt/$$(basename "$$log_dir")"; \
+	for cpus in 1 4; do \
+		out="$$figure_dir/cpus$$cpus"; \
+		mkdir -p "$$out"; \
+		status=0; \
+		python3 scripts/plot_rt_gantt.py "$$log_dir/cpus$$cpus.log" \
+			--out "$$out" >"$$out/checker.log" 2>&1 || status=$$?; \
+		cat "$$out/checker.log"; \
+		if [ "$$status" -ne 0 ]; then exit "$$status"; fi; \
+	done
