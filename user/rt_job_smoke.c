@@ -27,8 +27,8 @@ check_tick(void)
   uint64 mean_us = elapsed / ticks / 10;
   // Allow interrupt delivery and host scheduling jitter under QEMU.
   int ok = mean_us >= 900 && mean_us <= 1500;
-  printf("TIMER: ticks=%d mean_us=%lu target_us=1000 [%s]\n",
-         ticks, mean_us, ok ? "PASS" : "FAIL");
+  printf("TIMER: ticks=%d mean_us=%lu target_us=1000 [%s]\n", ticks, mean_us,
+         ok ? "PASS" : "FAIL");
   return ok;
 }
 

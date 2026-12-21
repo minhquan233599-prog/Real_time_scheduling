@@ -358,6 +358,13 @@ run_once(void)
              (int)event.next_release, event.runtime, event.remaining,
              event.kernel_resume, event.aux, (int)event.misses);
 
+      if (event.type == RT_EV_MISS)
+        printf(
+          "MISS worker=%s pid=%d job=%lu deadline=%lu tick=%lu misses=%lu\n",
+          event.pid == normal_a   ? "A"
+          : event.pid == normal_b ? "B"
+                                  : "overrun",
+          event.pid, event.job_id, event.deadline, event.tick, event.misses);
       check_event(&event, i);
     }
 
@@ -402,12 +409,16 @@ run_once(void)
   struct tracked_job *b = find_job(normal_b);
   struct tracked_job *late = find_job(overrun_pid);
 
+  if (a && b && late)
+    printf(
+      "WORKER MISSES: A pid=%d misses=%lu B pid=%d misses=%lu overrun pid=%d misses=%lu\n",
+      a->pid, a->misses, b->pid, b->misses, late->pid, late->misses);
   ok &=
     report("normal jobs have zero misses",
            a && b && a->seen && b->seen && a->misses == 0 && b->misses == 0);
   printf("BOUNDARY AT D: covered by the host production-C test\n");
   ok &= report("miss occurs after deadline",
-               checks.miss_deadline && checks.misses == 2);
+               checks.miss_deadline && late && late->misses == 2);
   ok &= report("cumulative miss counter",
                checks.miss_counter && checks.misses == 2);
   ok &= report("two late jobs counted once each", late && late->misses == 2 &&

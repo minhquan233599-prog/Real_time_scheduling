@@ -1,141 +1,107 @@
 #include "user/rt_test.h"
 #include "kernel/param.h"
 
-// Finish both forks before allowing registration in the same 1 ms tick.
-static int
-spawn_waiting(int period, int gate[2])
-{
-  int pid = fork();
-  if (pid == 0) {
-    close(gate[1]);
-    char token;
-    if (read(gate[0], &token, 1) != 1)
-      exit(1);
-    close(gate[0]);
-    run_periodic(period, -1);
-  }
-  return pid;
-}
+// For the tie test, register a cohort before the second release. Workers
+// immediately complete job 1. Workers registered in the same tick then
+// become eligible together inside rt_clock_tick, before any dispatch.
+#define ORDER_WORKERS 12
 
-// Kiểm tra lần chọn đầu tiên sau khi hai job cùng release.
-// equal_deadline = 0: kiểm tra deadline khác nhau.
-// equal_deadline = 1: kiểm tra tie-break bằng PID.
 static int
-test_edf_order_once(int period_a, int period_b, int equal_deadline)
+test_edf_order(int tie)
 {
-  const char *name =
-    equal_deadline ? "EDF tie-break by PID" : "EDF earliest deadline";
-
+  const char *name = tie ? "EDF tie-break by PID" : "EDF earliest deadline";
+  int n = tie ? ORDER_WORKERS : 2;
+  int gate[2], pids[ORDER_WORKERS];
+  if (pipe(gate) < 0)
+    return report(name, 0);
   if (rt_trace_ctl(RT_TRACE_START) != 0) {
-    printf("CHECK %s: FAIL (cannot start trace)\n", name);
-    return 0;
-  }
-
-  int gate[2];
-  if (pipe(gate) < 0) {
-    rt_trace_ctl(RT_TRACE_STOP);
+    close(gate[0]);
+    close(gate[1]);
     return report(name, 0);
   }
-  int pid_a = spawn_waiting(period_a, gate);
-  int pid_b = spawn_waiting(period_b, gate);
+  int spawned = 0;
+  for (; spawned < n; spawned++) {
+    int pid = fork();
+    if (pid < 0)
+      break;
+    if (pid == 0) {
+      close(gate[1]);
+      char token;
+      if (read(gate[0], &token, 1) != 1)
+        exit(1);
+      close(gate[0]);
+      // Coprime periods meet every 35 ticks even with different phases.
+      int period = tie ? 32 : (spawned == 0 ? 5 : 7);
+      if (sched_setdeadline(period, 1) != 0)
+        exit(1);
+      for (int job = 0; job < (tie ? 1 : 10); job++)
+        if (rt_job_done() != 0)
+          exit(1);
+      exit(0);
+    }
+    pids[spawned] = pid;
+  }
   close(gate[0]);
-  int ready = pid_a > 0 && pid_b > 0 && pause(2) == 0 &&
-              write(gate[1], "AB", 2) == 2;
+  char tokens[ORDER_WORKERS] = {0};
+  int workers_ok = spawned == n && write(gate[1], tokens, n) == n;
   close(gate[1]);
-  int workers_ok = wait_pair(pid_a, pid_b, ready);
+  for (int i = 0; i < spawned; i++) {
+    int status = -1;
+    if (wait(&status) < 0 || status != 0)
+      workers_ok = 0;
+  }
+
   int count = rt_trace_ctl(RT_TRACE_STOP);
   int lost = rt_trace_ctl(RT_TRACE_LOST);
-
-  int trace_ok = count > 0 && lost == 0;
-  int order_ok = 1;
-  int comparisons = 0;
-
-  // Theo dõi hai release xảy ra trong cùng tick.
-  uint64 group_tick = 0;
-  struct rt_trace_event a = {0}, b = {0}, e;
+  int valid = count > 0 && lost == 0;
+  struct rt_trace_event ready[ORDER_WORKERS] = {0}, e;
+  int comparisons = 0, order_ok = 1;
   for (int i = 0; i < count; i++) {
-    if (rt_trace_read(i, &e) != 1) {
-      trace_ok = 0;
+    if (rt_trace_read(i, &e) != 1 || e.seq != i) {
+      valid = 0;
       break;
     }
-    if (e.seq != i)
-      trace_ok = 0;
-    if (e.tick != group_tick) {
-      group_tick = e.tick;
-      a.pid = b.pid = 0;
-    }
-
-    // Bỏ job đăng ký đầu vì syscall còn đang chạy trong kernel.
+    int w = 0;
+    while (w < spawned && pids[w] != e.pid)
+      w++;
+    if (w == spawned)
+      continue;
     if (e.type == RT_EV_RELEASE && e.job_id > 1 && !e.kernel_resume) {
-      if (e.cpu != 0 || e.remaining <= 0 || e.release != e.tick ||
-          e.deadline != e.release + (uint64)e.period) {
-        trace_ok = 0;
-        continue;
-      }
-      if (e.pid == pid_a)
-        a = e;
-      if (e.pid == pid_b)
-        b = e;
+      valid &= e.cpu == 0 && e.remaining > 0 && e.release == e.tick &&
+               e.deadline == e.release + e.period;
+      ready[w] = e;
     }
     if (e.type != RT_EV_DISPATCH)
       continue;
-
-    // Chỉ xét dispatch đầu tiên sau hai release cùng tick.
-    if (e.aux == RT_TRACE_EDF && a.pid && b.pid &&
-        (a.deadline == b.deadline) == equal_deadline) {
-      int choose_a =
-        a.deadline < b.deadline || (a.deadline == b.deadline && a.pid < b.pid);
-      struct rt_trace_event *expected = choose_a ? &a : &b;
-      int correct = e.pid == expected->pid && e.job_id == expected->job_id &&
-                    e.deadline == expected->deadline && e.cpu == 0 &&
-                    !e.kernel_resume && e.remaining > 0;
-      comparisons++;
-      order_ok &= correct;
-      printf("ORDER tick=%d A=%d dA=%d B=%d dB=%d expected=%d actual=%d [%s]\n",
-             (int)e.tick, pid_a, (int)a.deadline, pid_b, (int)b.deadline,
-             expected->pid, e.pid, correct ? "PASS" : "FAIL");
+    if (ready[w].pid && e.aux == RT_TRACE_EDF) {
+      valid &= e.job_id == ready[w].job_id && e.deadline == ready[w].deadline &&
+               !e.kernel_resume && e.remaining > 0 && e.cpu == 0;
+      for (int j = 0; j < spawned; j++) {
+        if (j == w || !ready[j].pid || ready[j].release != ready[w].release ||
+            (ready[j].deadline == e.deadline) != tie)
+          continue;
+        int correct = e.deadline < ready[j].deadline ||
+                      (e.deadline == ready[j].deadline && e.pid < pids[j]);
+        printf("ORDER tick=%lu pid=%d deadline=%lu peer=%d deadline=%lu [%s]\n",
+               e.tick, e.pid, e.deadline, pids[j], ready[j].deadline,
+               correct ? "PASS" : "FAIL");
+        comparisons++;
+        order_ok &= correct;
+      }
     }
-    a.pid = b.pid = 0;
+    // First dispatch consumes this witness. The peer has not run since release.
+    ready[w].pid = 0;
   }
-  if (count >= 0 && rt_trace_read(count, &e) != 0)
-    trace_ok = 0;
-
+  valid &= count >= 0 && rt_trace_read(count, &e) == 0;
   printf("ORDER TRACE: events=%d lost=%d comparisons=%d\n", count, lost,
          comparisons);
-
-  // Lỗi thực sự: không thử lại để che lỗi.
-  if (!workers_ok || !trace_ok || !order_ok)
-    return report(name, 0);
-
-  // -1 chỉ có nghĩa chưa tạo được tình huống cần kiểm tra.
-  if (comparisons == 0) {
-    printf("ORDER SETUP: missing simultaneous-release scenario\n");
-    return -1;
-  }
-
-  return report(name, 1);
-}
-
-static int
-test_edf_order(int period_a, int period_b, int equal_deadline)
-{
-  // At 1 ms the two registrations can straddle a tick even after the gate.
-  // Retry only missing coverage, never a failed scheduling decision.
-  const int attempts = 10;
-  for (int attempt = 1; attempt <= attempts; attempt++) {
-    int result = test_edf_order_once(period_a, period_b, equal_deadline);
-
-    // Đã có kết quả PASS hoặc lỗi thực sự thì kết thúc ngay.
-    if (result >= 0)
-      return result;
-
-    printf("ORDER SETUP: attempt %d/%d had no comparison\n", attempt, attempts);
-  }
-
-  // Không được coi thiếu tình huống là PASS.
-  printf("ORDER SETUP: insufficient coverage after %d attempts\n", attempts);
-  return report(
-    equal_deadline ? "EDF tie-break by PID" : "EDF earliest deadline", 0);
+  if (!workers_ok || !valid)
+    printf("ORDER SETUP: worker or trace failure\n");
+  else if (!comparisons)
+    printf("ORDER COVERAGE: missing eligible pair\n");
+  else if (!order_ok)
+    printf("ORDER SCHEDULER: wrong dispatch\n");
+  return report(name, workers_ok && valid && comparisons && order_ok);
 }
 
 static int
@@ -242,8 +208,8 @@ main(int argc, char *argv[])
     printf("\nEDF RUN %d/%d\n", i + 1, runs);
 
     // Chạy riêng hai ca để cả hai đều được thực hiện.
-    int deadline_ok = test_edf_order(8, 12, 0);
-    int tie_ok = test_edf_order(8, 8, 1);
+    int deadline_ok = test_edf_order(0);
+    int tie_ok = test_edf_order(1);
     int fallback_ok = test_fallback();
     int preempt_ok = measure_preemption(RT_TRACE_EDF, preempt_blocks) >= 0;
 

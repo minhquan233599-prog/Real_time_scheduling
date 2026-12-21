@@ -23,11 +23,12 @@ static struct task safe_set[NTASK] = {{1 * TIME_SCALE, 4 * TIME_SCALE},
 
 // Bộ tác vụ dành riêng cho compare test
 static struct task compare_set[NTASK] = {
-  {6, 40},   // A
-  {8, 60},   // B
+  // A2 must complete before B2 arrives, including tick charges in syscalls.
+  {12, 40}, // A
+  {8, 60},  // B
   // Start C1 after A2 is released and before B2 (tick 60). Once C1
   // starts computing it stays runnable across the EDF/RM decision.
-  {72, 110, 48}, // C
+  {48, 110, 48}, // C
 };
 
 // Thời lượng tính toán mục tiêu, đơn vị tick.
