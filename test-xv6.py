@@ -221,7 +221,8 @@ def test_rt_week7():
     default_log = f"docs/week7/logs/run-{stamp}-{os.getpid()}/cpus{cpus}.log"
     log = Path(os.environ.get("RT_SUITE_LOG", default_log))
     print(f"LOG: {log}", flush=True)
-    run([sys.executable, "scripts/test_rt_kernel.py"], check=True)
+    if os.environ.get("RT_HOST_CHECKED") != "1":
+        run([sys.executable, "scripts/test_rt_kernel.py"], check=True)
     log.parent.mkdir(parents=True, exist_ok=True)
 
     admissions = [
@@ -239,6 +240,21 @@ def test_rt_week7():
         (1, 2147483647, 16, 0),
     ]
 
+    admission_names = [
+        "RM rejects an unschedulable task set",
+        "EDF accepts the task set rejected by RM",
+        "EDF accepts a task set at 100% utilization",
+        "RM accepts a harmonic task set at 100% utilization",
+        "EDF rejects utilization above 100%",
+        "RM rejects utilization above 100%",
+        "EDF rejects a zero period",
+        "RM rejects a zero budget",
+        "RM rejects a budget greater than the period",
+        "EDF accepts equal periods at 100% utilization",
+        "RM accepts equal periods at 100% utilization",
+        "RM accepts a period of INT_MAX",
+    ]
+
     q = QEMU()
 
     def wait_for_prompt(offset, timeout, progress=False):
@@ -246,15 +262,7 @@ def test_rt_week7():
         while time.monotonic() < deadline:
             q.read()
             if progress:
-                q.progress(
-                    r"^(W4 RUN \d+:|"
-                    r"RUN \d+:|"
-                    r"EDF RUN \d+:|"
-                    r"RM RUN \d+:|"
-                    r"POLICY RUN \d+:|"
-                    r"(RM )?BENCH SAMPLE|"
-                    r"(RM )?BENCH SUMMARY)"
-                )
+                q.progress(r"^(W4 RUN [0-9]+:|\[(?:PASS|FAIL)\] T(?:2[89]|3[0-3]) \|)")
             output = q.output[offset:]
             if q.proc.poll() is not None or re.search(
                 r"(?m)^panic:", output
@@ -267,15 +275,34 @@ def test_rt_week7():
             time.sleep(0.05)
         raise RuntimeError("Timed out waiting for the xv6 shell")
 
-    def run_case(label, command, *expected):
+    def section(title):
+        print(f"\n--- {title} ---")
+
+    def run_case(label, command, *expected, w4_checks=()):
         print(f"[RUN] {label}", flush=True)
         offset = len(q.output)
         q.reported = offset
         q.cmd(command + "\n")
-        output = wait_for_prompt(
-            offset, timeout=300, progress=True
-        )
-        if not all(re.search(pattern, output) for pattern in expected):
+        try:
+            output = wait_for_prompt(offset, timeout=300, progress=True)
+        except RuntimeError:
+            print(f"[FAIL] {label}")
+            raise
+
+        w4_ok = True
+        for test_id, name, check in w4_checks:
+            results = re.findall(
+                rf"(?m)^CHECK {re.escape(check)}: (PASS|FAIL)\r?$", output
+            )
+            status = "PASS" if results == ["PASS"] * 10 else "FAIL"
+            if status == "FAIL":
+                w4_ok = False
+            print(
+                f"[{status}] {test_id} | {name} "
+                f"({results.count('PASS')}/10)",
+                flush=True,
+            )
+        if not w4_ok or not all(re.search(pattern, output) for pattern in expected):
             print(f"[FAIL] {label}", flush=True)
             raise RuntimeError(
                 f"{label} FAIL ({command}). See {log}"
@@ -292,32 +319,111 @@ def test_rt_week7():
 
     page_result = ""
     try:
-        wait_for_prompt(0, timeout=120)
+        section("xv6 boot")
+        boot_label = "T00 | Boot xv6 and reach the shell prompt"
+        print(f"[RUN] {boot_label}", flush=True)
+        try:
+            wait_for_prompt(0, timeout=120)
+        except RuntimeError:
+            print(f"[FAIL] {boot_label}", flush=True)
+            raise
+        print(f"[PASS] {boot_label}", flush=True)
+
+        section("rt_rmtest pages | Initial free pages")
         pages_before = page_snapshot("before")
 
+        section("rt_admitprobe | Admission control")
         for index, args in enumerate(admissions, start=1):
             command = "rt_admitprobe " + " ".join(map(str, args))
             run_case(
-                f"T{index:02}",
+                f"T{index:02} | {admission_names[index - 1]}",
                 command,
                 r"CHECK B admission: .*\[PASS\]",
                 r"CHECK A registration: .*\[PASS\]",
+                r"CHECK restore policy: PASS",
             )
 
+        section("rt_w4test | Job lifecycle, budget and deadline misses (10 runs)")
         run_case(
-            "T13–T19",
+            "RT stress suite (10 runs)",
             "rt_w4test 10",
             r"W4 RESULT: 10/10 PASS",
             r"W4 SUITE: PASS",
+            w4_checks=(
+                ("T13", "Release jobs on schedule", "release"),
+                ("T14", "Consume budget and reach zero", "budget transitions"),
+                ("T15", "Complete normal jobs without deadline misses",
+                 "normal jobs have zero misses"),
+                ("T17", "Record a miss at D+1", "miss occurs after deadline"),
+                ("T18", "Carry an unfinished job across a refill",
+                 "deadline miss and carry-over"),
+                ("T19", "Count each late job once",
+                 "two late jobs counted once each"),
+            ),
         )
 
+        section("rt_compare | EDF and RM on identical task sets")
         for workload in ("safe", "compare"):
             run_case(
                 workload.upper(),
                 f"rt_compare {workload}",
+                r"WORKLOAD MODE: fixed-blocks",
                 r"PAIRED WORKLOAD RESULT: PASS",
             )
 
+        # Check the completed pairs now so T20-T25 precede the syscall tests.
+        # The finally block saves the full trace even if a later check fails.
+        log.write_text(q.output, encoding="utf-8")
+        order_log = log.with_suffix(".order.log")
+        with order_log.open("w", encoding="utf-8") as details:
+            check = run([sys.executable, "scripts/check_rt_order.py", str(log)],
+                        stdout=details, stderr=subprocess.STDOUT)
+        for line in order_log.read_text(encoding="utf-8").splitlines():
+            if line.startswith(("PAIR ", "[PASS] T", "[FAIL] T")):
+                print(line)
+        if check.returncode:
+            raise RuntimeError(f"Trace validation failed. See {order_log}")
+
+        section("rt_job_smoke | Job completion and syscall errors")
+        run_case(
+            "T26 | RT job syscall and error handling",
+            "rt_job_smoke",
+            r"RT JOB SMOKE: PASS",
+        )
+
+        section("rt_policytest | Scheduling policy changes")
+        run_case(
+            "T27 | Scheduling policy and error handling",
+            "rt_policytest",
+            r"POLICY RESULT: 1/1 PASS",
+        )
+
+        section("rt_tracetest | Trace control and read errors")
+        run_case(
+            "Trace syscall error handling",
+            "rt_tracetest",
+            r"(?m)^\[PASS\] T28 \|",
+            r"(?m)^\[PASS\] T29 \|",
+            r"(?m)^\[PASS\] T30 \|",
+            r"(?m)^\[PASS\] T31 \|",
+            r"(?m)^\[PASS\] T32 \|",
+            r"(?m)^\[PASS\] T33 \|",
+            r"(?m)^TRACE SUITE: PASS\r?$",
+        )
+
+        section("rttest | Registration and resource cleanup")
+        run_case("T34 | Registration, retry, fork, exit and kill",
+                 "rttest", r"RT SYSCALL SUITE: PASS")
+
+        section("rt_edftest | Earliest Deadline First")
+        run_case("T35 | EDF order, PID tie-break, fallback and preemption",
+                 "rt_edftest", r"EDF RESULT: 1/1 PASS")
+
+        section("rt_rmtest | Rate Monotonic")
+        run_case("T36 | RM order and PID tie-break",
+                 "rt_rmtest", r"RM RESULT: 1/1 PASS")
+
+        section("Resource checks | Free pages and inodes")
         pages_after = page_snapshot("after")
         pages_ok = pages_after >= pages_before
         page_result = (
@@ -345,14 +451,7 @@ def test_rt_week7():
         resource_summary = f"\n{page_result}\n" if page_result else ""
         log.write_text(metadata + q.output + resource_summary, encoding="utf-8")
 
-    run(
-        [sys.executable, "scripts/check_rt_order.py", str(log)],
-        check=True,
-    )
-    print(f"T20–T25 PASS. Week 7 suite CPUS={cpus} PASS. Log: {log}")
-
 def main():
-    print(args)
     rex = r'%s' % args.testrex
     funcs = [(obj,name) for name,obj in inspect.getmembers(sys.modules[__name__]) 
                      if (inspect.isfunction(obj) and 

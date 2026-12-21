@@ -25,14 +25,14 @@ def count_free_inodes(image):
     sb = struct.unpack_from("<8I", data, BLOCK_SIZE)
 
     if sb[0] != FSMAGIC:
-        raise ValueError("fs.img không đúng định dạng xv6 đang dùng")
+        raise ValueError("Unexpected xv6 filesystem format")
 
     ninodes = sb[3]
     inodestart = sb[6]
 
     # Kiểm tra vùng inode không vượt ra ngoài ảnh đĩa.
     if ninodes < 2:
-        raise ValueError("Số inode không hợp lệ")
+        raise ValueError("Invalid inode count")
 
     end = (
         inodestart * BLOCK_SIZE
@@ -41,7 +41,7 @@ def count_free_inodes(image):
     )
 
     if end > len(data):
-        raise ValueError("Ảnh đĩa bị thiếu dữ liệu vùng inode")
+        raise ValueError("Incomplete inode data in disk image")
 
     free = 0
 
@@ -89,7 +89,7 @@ def main():
         before = json.loads(before_path.read_text())
 
         if before["superblock"] != superblock:
-            raise ValueError("Cấu trúc ảnh đĩa trước/sau không khớp")
+            raise ValueError("Filesystem layout changed during the test")
 
     path = log_dir / f"inodes-cpus{args.cpus}-{args.phase}.json"
     path.write_text(
@@ -97,7 +97,7 @@ def main():
     )
 
     print(f"CPUS={args.cpus} {args.phase}: FREE INODES={free}")
-    print(f"Đã lưu: {path}")
+    print(f"Saved: {path}")
 
     if before is not None:
         old = before["free_inodes"]

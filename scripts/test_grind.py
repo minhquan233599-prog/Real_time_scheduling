@@ -11,7 +11,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LOGS = ROOT / "docs/week7/logs"
+LOGS = Path(os.environ.get("GRIND_LOG_DIR", ROOT / "docs/week7/logs"))
 
 DURATION = 60       # Thời gian theo dõi grind, tính bằng giây.
 STALL_LIMIT = 30    # Giới hạn không có tiến độ A/B.
@@ -48,7 +48,7 @@ def stop_qemu(process):
 
 def test_grind(cpus):
     path = LOGS / f"grind-cpus{cpus}.log"
-    print(f"Đang kiểm tra grind CPUS={cpus}...", flush=True)
+    print(f"[RUN] grind CPUS={cpus}...", flush=True)
 
     process = subprocess.Popen(
         ["make", "qemu", f"CPUS={cpus}"],
@@ -79,7 +79,7 @@ def test_grind(cpus):
                     data = os.read(key.fileobj.fileno(), 65536)
 
                     if not data:
-                        reason = "Output QEMU đã đóng."
+                        reason = "QEMU output closed."
                         break
 
                     log.write(data)
@@ -90,7 +90,7 @@ def test_grind(cpus):
 
                     match = ERROR.search(scan)
                     if match:
-                        reason = f"Phát hiện thông báo lỗi: {match.group(0)}"
+                        reason = f"Error detected: {match.group(0)}"
                         break
 
                     if started is None:
@@ -111,31 +111,31 @@ def test_grind(cpus):
                             last_progress = time.monotonic()
 
                         if re.search(r"(?:^|\n)\$ ", scan):
-                            reason = "Grind trở về shell ngoài dự kiến."
+                            reason = "grind returned to the shell unexpectedly."
                             break
 
                 if reason:
                     break
 
                 if process.poll() is not None:
-                    reason = "QEMU kết thúc sớm."
+                    reason = "QEMU exited early."
                     break
 
                 now = time.monotonic()
 
                 if started is None:
                     if now - boot_time > BOOT_LIMIT:
-                        reason = "Hết thời gian chờ shell xv6."
+                        reason = "Timed out waiting for the xv6 shell."
                     continue
 
                 if now - last_progress > STALL_LIMIT:
-                    reason = "Không thấy tiến độ A/B trong 30 giây."
+                    reason = "No worker progress for 30 seconds."
                 elif now - started >= DURATION:
                     passed = count_a > 0 and count_b > 0
                     reason = (
-                        "Đủ 60 giây, có A/B và không phát hiện lỗi."
+                        "Both workers progressed for 60 seconds without errors."
                         if passed else
-                        "Chưa thấy tiến độ của cả hai worker A/B."
+                        "Missing progress from one or both workers."
                     )
 
         finally:

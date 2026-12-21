@@ -121,7 +121,7 @@ main(void)
   assert(events[count - 1].type == RT_EV_RELEASE);
   assert(proc[0].rt.release == 106 && proc[0].rt.job_id == 2);
   assert(proc[0].rt.deadline_misses == 0);
-  puts("RT STATE: completion at D, zero misses, immediate release PASS");
+  puts("[PASS] T16 | Complete at the deadline and release the next job");
 
   setup();
   advance(102, 1);
