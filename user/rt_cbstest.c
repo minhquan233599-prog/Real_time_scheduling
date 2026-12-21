@@ -162,8 +162,8 @@ verify_competition(int count, int server, int peer, int report)
       state[k].deadline = e.deadline;
       state[k].remaining = e.remaining;
     } else if (e.type == RT_EV_TICK) {
-      if (e.cpu != 0 || state[k].throttled ||
-          e.aux != state[k].remaining || e.remaining != --state[k].remaining)
+      if (e.cpu != 0 || state[k].throttled || e.aux != state[k].remaining ||
+          e.remaining != --state[k].remaining)
         return 0;
     } else if (e.type == RT_EV_BUDGET0) {
       if (state[k].throttled || state[k].remaining != 0)
@@ -176,8 +176,9 @@ verify_competition(int count, int server, int peer, int report)
         if (!state[0].throttled)
           return 0;
         if (report && !handed_off)
-          printf("CBS PAIR TRACE: B dispatched at %lu while A throttled until %lu\n",
-                 e.tick, state[0].deadline);
+          printf(
+            "CBS PAIR TRACE: B dispatched at %lu while A throttled until %lu\n",
+            e.tick, state[0].deadline);
         handed_off = 1;
       }
     }
@@ -204,10 +205,10 @@ run_pair(int competing, int export_trace)
     char token;
     close(ready[0]);
     close(gate[1]);
-    int rc = competing ? sched_setcbs(PEER_PERIOD, PEER_BUDGET) :
-                         sched_setdeadline(PEER_PERIOD, PEER_BUDGET);
-    if (rc != 0 ||
-        write(ready[1], "r", 1) != 1 || read(gate[0], &token, 1) != 1)
+    int rc = competing ? sched_setcbs(PEER_PERIOD, PEER_BUDGET)
+                       : sched_setdeadline(PEER_PERIOD, PEER_BUDGET);
+    if (rc != 0 || write(ready[1], "r", 1) != 1 ||
+        read(gate[0], &token, 1) != 1)
       exit(1);
     if (competing) {
       for (;;)
@@ -296,16 +297,17 @@ wakeup_case(void)
     } else if (e.type == RT_EV_CBS_WAKE) {
       if (deadline == 0 || remaining <= 0)
         return 0;
-      int reset = e.tick >= deadline ||
-        (uint64)remaining * P > (deadline - e.tick) * Q;
+      int reset =
+        e.tick >= deadline || (uint64)remaining * P > (deadline - e.tick) * Q;
       if (e.aux != reset)
         return 0;
       if (reset) {
         if (!kept || e.deadline != e.tick + P || e.remaining != Q)
           return 0;
         if (!reinitialized)
-          printf("CBS WAKE TRACE: reset at %lu, budget %d -> %d, deadline %lu -> %lu\n",
-                 e.tick, remaining, e.remaining, deadline, e.deadline);
+          printf(
+            "CBS WAKE TRACE: reset at %lu, budget %d -> %d, deadline %lu -> %lu\n",
+            e.tick, remaining, e.remaining, deadline, e.deadline);
         reinitialized = 1;
       } else {
         if (e.deadline != deadline || e.remaining != remaining)
