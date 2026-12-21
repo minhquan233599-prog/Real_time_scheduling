@@ -1,4 +1,21 @@
 #include "user/rt_test.h"
+#include "kernel/param.h"
+
+// Finish both forks before allowing registration in the same 1 ms tick.
+static int
+spawn_waiting(int period, int gate[2])
+{
+  int pid = fork();
+  if (pid == 0) {
+    close(gate[1]);
+    char token;
+    if (read(gate[0], &token, 1) != 1)
+      exit(1);
+    close(gate[0]);
+    run_periodic(period, -1);
+  }
+  return pid;
+}
 
 // Kiểm tra lần chọn đầu tiên sau khi hai job cùng release.
 // equal_deadline = 0: kiểm tra deadline khác nhau.
@@ -14,9 +31,18 @@ test_edf_order_once(int period_a, int period_b, int equal_deadline)
     return 0;
   }
 
-  int pid_a = spawn_periodic(period_a);
-  int pid_b = spawn_periodic(period_b);
-  int workers_ok = wait_pair(pid_a, pid_b, 1);
+  int gate[2];
+  if (pipe(gate) < 0) {
+    rt_trace_ctl(RT_TRACE_STOP);
+    return report(name, 0);
+  }
+  int pid_a = spawn_waiting(period_a, gate);
+  int pid_b = spawn_waiting(period_b, gate);
+  close(gate[0]);
+  int ready =
+    pid_a > 0 && pid_b > 0 && pause(2) == 0 && write(gate[1], "AB", 2) == 2;
+  close(gate[1]);
+  int workers_ok = wait_pair(pid_a, pid_b, ready);
   int count = rt_trace_ctl(RT_TRACE_STOP);
   int lost = rt_trace_ctl(RT_TRACE_LOST);
 
@@ -93,18 +119,21 @@ test_edf_order_once(int period_a, int period_b, int equal_deadline)
 static int
 test_edf_order(int period_a, int period_b, int equal_deadline)
 {
-  for (int attempt = 1; attempt <= 3; attempt++) {
+  // At 1 ms the two registrations can straddle a tick even after the gate.
+  // Retry only missing coverage, never a failed scheduling decision.
+  const int attempts = 10;
+  for (int attempt = 1; attempt <= attempts; attempt++) {
     int result = test_edf_order_once(period_a, period_b, equal_deadline);
 
     // Đã có kết quả PASS hoặc lỗi thực sự thì kết thúc ngay.
     if (result >= 0)
       return result;
 
-    printf("ORDER SETUP: attempt %d/3 had no comparison\n", attempt);
+    printf("ORDER SETUP: attempt %d/%d had no comparison\n", attempt, attempts);
   }
 
   // Không được coi thiếu tình huống là PASS.
-  printf("ORDER SETUP: insufficient coverage after 3 attempts\n");
+  printf("ORDER SETUP: insufficient coverage after %d attempts\n", attempts);
   return report(
     equal_deadline ? "EDF tie-break by PID" : "EDF earliest deadline", 0);
 }
@@ -115,21 +144,28 @@ test_fallback(void)
   if (rt_trace_ctl(RT_TRACE_START) != 0)
     return report("fallback", 0);
 
-  int parent = getpid();
-  int child = spawn_periodic(8);
-
-  if (child < 0) {
-    rt_trace_ctl(RT_TRACE_STOP);
-    return report("fallback", 0);
+  // Keep normal tasks runnable even when other harts take the first ones.
+  int normal[NCPU];
+  int workers = 0;
+  for (; workers < NCPU; workers++) {
+    int pid = fork();
+    if (pid < 0)
+      break;
+    if (pid == 0) {
+      uint start = uptime();
+      while ((uint)(uptime() - start) < 100)
+        run_blocks(1);
+      exit(0);
+    }
+    normal[workers] = pid;
   }
-
-  // Cha là tiến trình thường, hoạt động trong lúc con chạy RT.
-  uint start = uptime();
-  while ((uint)(uptime() - start) < 32)
-    pause(1);
-
-  int status = -1;
-  int worker_ok = wait(&status) == child && status == 0;
+  int child = spawn_periodic(16);
+  int worker_ok = child > 0 && workers == NCPU;
+  for (int i = 0; i < workers + (child > 0); i++) {
+    int status = -1;
+    if (wait(&status) < 0 || status != 0)
+      worker_ok = 0;
+  }
   int count = rt_trace_ctl(RT_TRACE_STOP);
   int lost = rt_trace_ctl(RT_TRACE_LOST);
 
@@ -156,11 +192,12 @@ test_fallback(void)
     if (e.pid == child && e.type == RT_EV_RELEASE)
       waiting = 0;
 
-    // Chỉ tính khi cha chạy trên CPU phục vụ RT,
-    // sau completion và trước release kế tiếp của con.
-    if (e.type == RT_EV_NORMAL && e.pid == parent && e.cpu == 0 && waiting &&
-        e.tick < next_release)
-      observed++;
+    if (e.type == RT_EV_NORMAL && e.cpu == 0 && waiting &&
+        e.tick < next_release) {
+      for (int j = 0; j < workers; j++)
+        if (e.pid == normal[j])
+          observed++;
+    }
   }
 
   printf("FALLBACK: observations=%d lost=%d\n", observed, lost);

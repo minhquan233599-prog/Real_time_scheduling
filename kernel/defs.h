@@ -145,6 +145,7 @@ void            syscall();
 
 // trap.c
 extern uint     ticks;
+extern int      tick_waiters;
 
 void            trapinit(void);
 void            trapinithart(void);
