@@ -44,6 +44,7 @@ entry("pause");
 entry("uptime");
 entry("sync");
 entry("sched_setdeadline");
+entry("sched_setcbs");
 entry("rt_job_done");
 entry("rt_trace_ctl");  # New
 entry("rt_trace_read"); # New

@@ -145,6 +145,7 @@ void            syscall();
 
 // trap.c
 extern uint     ticks;
+
 void            trapinit(void);
 void            trapinithart(void);
 extern struct spinlock tickslock;
@@ -189,6 +190,7 @@ void            virtio_disk_intr(void);
 
 // rt.c
 void            rt_start_locked(struct proc*, int, int);
+void            rt_cbs_wakeup(struct proc*);
 void            rt_kernel_enter(void);
 int             rt_current_active(void);
 void            rt_clock_tick(void);
