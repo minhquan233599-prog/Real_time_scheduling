@@ -51,9 +51,9 @@ rt_cbs_wakeup(struct proc *p)
     // remaining/(deadline-now) > Q/P, without multiplying by a long
     // deadline delta. If the delta exceeds P the inequality is false.
     uint64 delta = s->deadline > rt_now ? s->deadline - rt_now : 0;
-    int reset = delta == 0 ||
-      (delta < (uint64)s->period &&
-       (uint64)s->remaining * s->period > delta * s->runtime);
+    int reset =
+      delta == 0 || (delta < (uint64)s->period &&
+                     (uint64)s->remaining * s->period > delta * s->runtime);
     if (reset) {
       s->release = rt_now;
       s->deadline = rt_now + (uint64)s->period;

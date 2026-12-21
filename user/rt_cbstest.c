@@ -82,8 +82,8 @@ verify_trace(int count, int server, int peer, int export_trace)
           return 0;
         throttled = 1;
         exhausted++;
-        printf("CBS TRACE: budget exhausted at %lu, refill due %lu\n",
-               e.tick, deadline);
+        printf("CBS TRACE: budget exhausted at %lu, refill due %lu\n", e.tick,
+               deadline);
         break;
       case RT_EV_DISPATCH:
         if (e.aux == RT_TRACE_EDF && (throttled || e.remaining != remaining))
@@ -107,15 +107,16 @@ verify_trace(int count, int server, int peer, int export_trace)
     if (e.pid == peer) {
       if (e.type == RT_EV_MISS || e.misses != 0)
         return 0;
-      if (e.type == RT_EV_DISPATCH && e.aux == RT_TRACE_EDF &&
-          e.cpu == 0 && e.job_id == 1 && throttled)
+      if (e.type == RT_EV_DISPATCH && e.aux == RT_TRACE_EDF && e.cpu == 0 &&
+          e.job_id == 1 && throttled)
         peer_dispatched = 1;
       if (e.type == RT_EV_COMPLETE) {
         if (!peer_dispatched || !throttled || e.tick > e.deadline)
           return 0;
         completed++;
-        printf("CBS TRACE: EDF peer completed at %lu, deadline=%lu, misses=%lu\n",
-               e.tick, e.deadline, e.misses);
+        printf(
+          "CBS TRACE: EDF peer completed at %lu, deadline=%lu, misses=%lu\n",
+          e.tick, e.deadline, e.misses);
       }
     }
   }
@@ -142,8 +143,7 @@ isolation(int export_trace)
     close(ready[0]);
     close(gate[1]);
     if (sched_setdeadline(PEER_PERIOD, PEER_BUDGET) != 0 ||
-        write(ready[1], "r", 1) != 1 ||
-        read(gate[0], &token, 1) != 1)
+        write(ready[1], "r", 1) != 1 || read(gate[0], &token, 1) != 1)
       exit(1);
     exit(rt_job_done() != 0);
   }
