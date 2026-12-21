@@ -6,11 +6,11 @@
 #include "user/user.h"
 #include "user/rt_workload.h"
 
-#define NTASK      3
-#define NJOB       3
+#define NTASK 3
+#define NJOB  3
 // Give short jobs headroom for bursts of QEMU jitter at 1 ms.
 // Scale C and T together to preserve each reservation's utilization.
-#define SAFE_SCALE 20
+#define SAFE_SCALE    20
 #define COMPARE_SCALE 30
 
 struct task {
@@ -138,8 +138,7 @@ run_workload(int policy, const char *name, struct task *set, int *blocks)
   }
   printf("\nSOURCE=XV6 policy=%s set=%s jobs=%d time_scale=%d input_hash=%x\n",
          policy == SCHED_EDF ? "edf" : "rm", name, NJOB,
-         set == safe_set ? SAFE_SCALE : COMPARE_SCALE,
-         input_hash(set, blocks));
+         set == safe_set ? SAFE_SCALE : COMPARE_SCALE, input_hash(set, blocks));
   printf("WORKLOAD MODE: fixed-blocks\n");
   for (int i = 0; i < NTASK; i++) {
     printf("INPUT %c: C=%d T=%d blocks=%d\n", 'A' + i, set[i].c, set[i].t,

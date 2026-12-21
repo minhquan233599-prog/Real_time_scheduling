@@ -39,8 +39,8 @@ test_edf_order_once(int period_a, int period_b, int equal_deadline)
   int pid_a = spawn_waiting(period_a, gate);
   int pid_b = spawn_waiting(period_b, gate);
   close(gate[0]);
-  int ready = pid_a > 0 && pid_b > 0 && pause(2) == 0 &&
-              write(gate[1], "AB", 2) == 2;
+  int ready =
+    pid_a > 0 && pid_b > 0 && pause(2) == 0 && write(gate[1], "AB", 2) == 2;
   close(gate[1]);
   int workers_ok = wait_pair(pid_a, pid_b, ready);
   int count = rt_trace_ctl(RT_TRACE_STOP);
