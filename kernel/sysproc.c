@@ -82,6 +82,7 @@ sys_pause(void)
       return -1;
     }
     sleep_prepare(&ticks);
+    tick_waiters = 1;
     release(&tickslock);
     sleep();
     acquire(&tickslock);

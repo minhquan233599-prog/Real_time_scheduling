@@ -114,18 +114,23 @@ def load_cbs_trace(path):
     text = path.read_text(encoding="utf-8")
     if "CBS RESULT: 10/10 PASS" not in text.splitlines():
         raise ValueError(f"{path}: chưa có kết quả CBS 10/10 PASS")
+    tick_us = 100000  # Historical CBS logs from the 100 ms branch.
     rows = []
     for line in text.splitlines():
+        if line.startswith("CBS TICK_US: "):
+            tick_us = int(line.split(": ", 1)[1])
         if line.startswith("CBS CSV,"):
             _, seq, task, kind, tick, deadline, remaining = line.split(",")
             rows.append(CbsEvent(int(seq), task, int(kind), int(tick),
                               int(deadline), int(remaining)))
     if not rows:
         raise ValueError(f"{path}: chưa có trace CSV. Chạy lại make test-cbs.")
-    return rows
+    if tick_us <= 0:
+        raise ValueError(f"{path}: thời lượng tick không hợp lệ")
+    return rows, tick_us
 
 
-def draw_cbs(rows, cpus, source, output):
+def draw_cbs(rows, tick_us, cpus, source, output):
     def first(task, kind, after=-1):
         return next((e for e in rows if e.task == task and
                      e.kind == kind and e.seq > after), None)
@@ -158,7 +163,7 @@ def draw_cbs(rows, cpus, source, output):
     out = svg_start(980, 408, "")
     out += [
         label(25, 34, f"xv6 · Cách ly CPU bằng hard CBS · CPUS={cpus}", 23),
-        label(25, 59, f"Vòng kiểm thử 1 · CPU 0 · 1 tick = 100 ms danh định · {source.parent.name}"),
+        label(25, 59, f"Vòng kiểm thử 1 · CPU 0 · 1 tick = {tick_us / 1000:g} ms danh định · {source.parent.name}"),
         label(25, 148, "A · Server CBS", color=colors["A"]),
         label(25, 222, "B · Tác vụ EDF", color=colors["B"]),
     ]
@@ -215,8 +220,9 @@ def draw_cbs(rows, cpus, source, output):
 
 
 def plot_cbs(log_dir, output):
+    root = Path("docs/cbs-1ms")
     candidates = ([log_dir] if log_dir else
-                  sorted(Path("docs/cbs/logs").glob("run-*"), reverse=True))
+                  sorted((root / "logs/cbs").glob("run-*"), reverse=True))
     for folder in candidates:
         try:
             traces = {cpu: load_cbs_trace(folder / f"cpus{cpu}.log") for cpu in (1, 4)}
@@ -224,11 +230,11 @@ def plot_cbs(log_dir, output):
             if log_dir:
                 raise
             continue
-        out = output or Path("docs/cbs/gantt") / folder.name
+        out = output or root / "gantt/cbs" / folder.name
         out.mkdir(parents=True, exist_ok=True)
-        for cpu, rows in traces.items():
+        for cpu, (rows, tick_us) in traces.items():
             path = out / f"cpus{cpu}.svg"
-            draw_cbs(rows, cpu, folder / f"cpus{cpu}.log", path)
+            draw_cbs(rows, tick_us, cpu, folder / f"cpus{cpu}.log", path)
             print(f"CBS GANTT: {path}")
         return
     raise ValueError("Chưa có lượt PASS chứa trace trên cả hai cấu hình. Chạy make test-cbs trước.")

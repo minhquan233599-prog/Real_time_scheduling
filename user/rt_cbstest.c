@@ -1,9 +1,11 @@
 #include "kernel/types.h"
+#include "kernel/param.h"
 #include "kernel/rttrace.h"
 #include "kernel/schedpolicy.h"
 #include "user/user.h"
 
-enum { RUNS = 10, PERIOD = 4, BUDGET = 1 };
+// Leave setup and dispatch headroom at 1 ms while keeping EDF utilization low.
+enum { RUNS = 10, PERIOD = 40, BUDGET = 8, PEER_PERIOD = 80, PEER_BUDGET = 12 };
 
 static int
 child_passed(int pid)
@@ -139,7 +141,8 @@ isolation(int export_trace)
     char token;
     close(ready[0]);
     close(gate[1]);
-    if (sched_setdeadline(8, 2) != 0 || write(ready[1], "r", 1) != 1 ||
+    if (sched_setdeadline(PEER_PERIOD, PEER_BUDGET) != 0 ||
+        write(ready[1], "r", 1) != 1 ||
         read(gate[0], &token, 1) != 1)
       exit(1);
     exit(rt_job_done() != 0);
@@ -178,6 +181,8 @@ isolation(int export_trace)
 int
 main(void)
 {
+  // QEMU virt timebase is 10 MHz.
+  printf("CBS TICK_US: %d\n", TIMER_INTERVAL / 10);
   int original = sched_getpolicy();
   int ok = registration();
   printf("CBS admission and syscall errors: %s\n", ok ? "PASS" : "FAIL");

@@ -8,6 +8,7 @@
 
 struct spinlock tickslock;
 uint ticks;
+int tick_waiters; // Boolean protected by tickslock.
 
 extern char trampoline[], uservec[];
 
@@ -168,17 +169,21 @@ kerneltrap()
 void
 clockintr()
 {
+  // Schedule the next tick before accounting for the current one.
+  w_stimecmp(r_time() + TIMER_INTERVAL);
+
   if (cpuid() == 0) {
     acquire(&tickslock);
     ticks++;
-    wakeup(&ticks);
+    // wakeup clears every registration, including those before sleep().
+    if (tick_waiters) {
+      wakeup(&ticks);
+      tick_waiters = 0;
+    }
     release(&tickslock);
 
     rt_clock_tick(); // Chỉ xử lý RT sau khi đã nhả tickslock.
   }
-
-  // Giữ chu kỳ timer của baseline, khoảng 0,1 giây mỗi tick.
-  w_stimecmp(r_time() + TIMER_INTERVAL);
 }
 // check if it's an external interrupt or software interrupt,
 // and handle it.

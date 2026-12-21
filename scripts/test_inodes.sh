@@ -9,7 +9,7 @@ if [[ -n $git_status ]]; then
     dirty=True
 fi
 
-log_root=${RT_LOG_ROOT:-docs/final/tests}
+log_root=${RT_LOG_ROOT:-docs/cbs-1ms/logs/rt}
 mkdir -p "$log_root"
 log_dir=$(mktemp -d "$log_root/run-$(date +%Y%m%d-%H%M%S)-XXXXXX")
 exec > >(tee "$log_dir/suite.log") 2>&1
