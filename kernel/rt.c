@@ -41,6 +41,30 @@ rt_start_locked(struct proc *p, int period, int runtime)
   rt_release_locked(p, rt_now);
 }
 
+// Called with p->lock held on the SLEEPING -> RUNNABLE transition.
+void
+rt_cbs_wakeup(struct proc *p)
+{
+  acquire(&rt_lock);
+  struct rt_meta *s = &p->rt;
+  if (s->cbs && s->job_state == RT_JOB_READY) {
+    // remaining/(deadline-now) > Q/P, without multiplying by a long
+    // deadline delta. If the delta exceeds P the inequality is false.
+    uint64 delta = s->deadline > rt_now ? s->deadline - rt_now : 0;
+    int reset = delta == 0 ||
+      (delta < (uint64)s->period &&
+       (uint64)s->remaining * s->period > delta * s->runtime);
+    if (reset) {
+      s->release = rt_now;
+      s->deadline = rt_now + (uint64)s->period;
+      s->next_release = s->deadline;
+      s->remaining = s->runtime;
+    }
+    rt_trace_emit_locked(p, RT_EV_CBS_WAKE, reset);
+  }
+  release(&rt_lock);
+}
+
 // Gọi khi vừa vào usertrap, trước khi bật lại ngắt.
 void
 rt_kernel_enter(void)
@@ -90,6 +114,19 @@ rt_clock_tick(void)
     if (!p->rt.active || !p->rt.enabled)
       continue;
 
+    if (p->rt.cbs) {
+      struct rt_meta *s = &p->rt;
+      if (s->job_state == RT_JOB_THROTTLED && rt_now >= s->deadline) {
+        s->release = rt_now;
+        s->deadline = rt_now + (uint64)s->period;
+        s->next_release = s->deadline;
+        s->remaining = s->runtime;
+        s->job_state = RT_JOB_READY;
+        rt_trace_emit_locked(p, RT_EV_REFILL, 0);
+      }
+      continue; // Server deadlines control scheduling, not job miss counters.
+    }
+
     int unfinished =
       p->rt.job_state == RT_JOB_READY || p->rt.job_state == RT_JOB_THROTTLED;
 
@@ -129,7 +166,7 @@ rt_finish_current_job(void)
   struct proc *p = myproc();
   acquire(&rt_lock);
 
-  if (!p->rt.active || !p->rt.enabled ||
+  if (!p->rt.active || !p->rt.enabled || p->rt.cbs ||
       (p->rt.job_state != RT_JOB_READY &&
        p->rt.job_state != RT_JOB_THROTTLED)) {
     release(&rt_lock);

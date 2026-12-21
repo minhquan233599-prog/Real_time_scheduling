@@ -164,6 +164,7 @@ UPROGS=\
 	$U/_rttest\
 	$U/_rtstress\
 	$U/_rt_job_smoke\
+	$U/_rt_cbstest\
 	$U/_rt_w4test\
 	$U/_rt_edftest\
 	$U/_rt_policytest\
@@ -231,6 +232,24 @@ test-rt-state:
 .PHONY: test
 test:
 	+bash scripts/test_inodes.sh
+
+.PHONY: test-cbs
+test-cbs: all
+	@set -eu; \
+	mkdir -p docs/cbs/logs; \
+	dir=$$(mktemp -d "docs/cbs/logs/run-$$(date +%Y%m%d-%H%M%S)-XXXXXX"); \
+	printf 'CBS LOG DIR: %s\n' "$$dir"; \
+	python3 scripts/test_rt_kernel.py > "$$dir/host.log" || { cat "$$dir/host.log"; exit 1; }; \
+	cat "$$dir/host.log"; \
+	failed=0; \
+	for cpu in 1 4; do \
+		CPUS=$$cpu CBS_LOG="$$dir/cpus$$cpu.log" python3 -u test-xv6.py '^test_rt_cbs$$' || failed=1; \
+	done; \
+	exit "$$failed"
+
+.PHONY: gantt-cbs
+gantt-cbs:
+	python3 scripts/plot_rt_gantt.py --cbs $(if $(CBS_LOG_DIR),"$(CBS_LOG_DIR)")
 
 .PHONY: test-repeat
 test-repeat:

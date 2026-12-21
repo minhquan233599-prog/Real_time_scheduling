@@ -27,3 +27,4 @@
 #define SYS_rt_trace_read     26
 #define SYS_sched_setpolicy   27
 #define SYS_sched_getpolicy   28
+#define SYS_sched_setcbs      29

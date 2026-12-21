@@ -451,6 +451,30 @@ def test_rt_week7():
         resource_summary = f"\n{page_result}\n" if page_result else ""
         log.write_text(metadata + q.output + resource_summary, encoding="utf-8")
 
+def test_rt_cbs():
+    from pathlib import Path
+
+    cpus = os.environ.get("CPUS", "3")
+    log = Path(os.environ.get("CBS_LOG", f"docs/cbs/logs/cpus{cpus}.log"))
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True))
+    log.parent.mkdir(parents=True, exist_ok=True)
+    q = QEMU()
+    try:
+        q.monitor(r"^\$ ", timeout=60)
+        q.reported = len(q.output)
+        q.cmd("rt_cbstest\n")
+        q.monitor(r"^CBS RESULT: \d+/\d+ (PASS|FAIL)$",
+                  progress=r"^CBS (admission|RUN)", timeout=120)
+        if "CBS RESULT: 10/10 PASS" not in q.output:
+            raise RuntimeError(f"CBS failed on CPUS={cpus}. See {log}")
+    finally:
+        q.stop()
+        q.read()
+        log.write_text(f"COMMIT={commit} DIRTY={dirty} CPUS={cpus}\n" + q.output,
+                       encoding="utf-8")
+
+
 def main():
     rex = r'%s' % args.testrex
     funcs = [(obj,name) for name,obj in inspect.getmembers(sys.modules[__name__]) 

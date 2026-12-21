@@ -832,6 +832,7 @@ wakeup(void *chan)
       // If this waiting process has gotten so far as to actually
       // go to sleep, also set it back to RUNNING.
       if (p->state == SLEEPING) {
+        rt_cbs_wakeup(p);
         p->state = RUNNABLE;
       }
     }

@@ -213,8 +213,8 @@ rt_rm_admit_locked(struct proc *self, int period, int runtime)
   return 1;
 }
 
-uint64
-sys_sched_setdeadline(void)
+static uint64
+rt_register(int cbs)
 {
   int period, runtime;
   argint(0, &period);
@@ -228,7 +228,8 @@ sys_sched_setdeadline(void)
   acquire(&rt_lock);
 
   if (p->rt.active) {
-    int same = p->rt.period == period && p->rt.runtime == runtime;
+    int same = p->rt.cbs == cbs && p->rt.period == period &&
+               p->rt.runtime == runtime;
     release(&rt_lock);
     return same ? 0 : (uint64)-3; // Không khởi tạo lại job đang chạy.
   }
@@ -236,6 +237,12 @@ sys_sched_setdeadline(void)
   release(&rt_lock);
   rt_bind_cpu0(); // Không giữ spinlock trong lúc chuyển CPU.
   acquire(&rt_lock);
+
+  if (cbs && rt_get_policy_locked() != SCHED_EDF) {
+    release(&rt_lock);
+    rt_unbind_if_inactive();
+    return (uint64)-4;
+  }
 
   if (!rt_admit_locked(p, period, runtime)) {
     release(&rt_lock);
@@ -250,9 +257,22 @@ sys_sched_setdeadline(void)
     return (uint64)-4;
   }
 
+  p->rt.cbs = cbs;
   rt_start_locked(p, period, runtime);
   release(&rt_lock);
   return 0;
+}
+
+uint64
+sys_sched_setdeadline(void)
+{
+  return rt_register(0);
+}
+
+uint64
+sys_sched_setcbs(void)
+{
+  return rt_register(1);
 }
 
 uint64
