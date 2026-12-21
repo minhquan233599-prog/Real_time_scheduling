@@ -37,14 +37,30 @@ measure_preemption(int policy, int blocks)
       report("preemption", 0);
     return -1;
   }
-  int high = spawn_periodic(8);
+  // A low-priority worker that registers first can finish before high starts.
+  int ready[2];
+  if (pipe(ready) < 0) {
+    rt_trace_ctl(RT_TRACE_STOP);
+    return -1;
+  }
+  int high = fork();
+  if (high == 0) {
+    close(ready[0]);
+    run_periodic(8, ready[1]);
+  }
+  close(ready[1]);
   int low = fork();
   if (low == 0) {
-    if (sched_setdeadline(80, 30) != 0)
+    char token;
+    if (read(ready[0], &token, 1) != 1)
+      exit(1);
+    close(ready[0]);
+    if (sched_setdeadline(80, 40) != 0)
       exit(1);
     run_blocks(blocks);
     exit(0);
   }
+  close(ready[0]);
   int ok = wait_pair(high, low, 1);
   int count = rt_trace_ctl(RT_TRACE_STOP);
   int lost = rt_trace_ctl(RT_TRACE_LOST);

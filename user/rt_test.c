@@ -38,15 +38,17 @@ parse_runs(int argc, char **argv)
   return runs;
 }
 
-// Mỗi lần rt_job_done trả về khi job kế tiếp được phép chạy.
-int
-spawn_periodic(int period)
+// Signal readiness only after the first RT job has been released.
+void
+run_periodic(int period, int notify)
 {
-  int pid = fork();
-  if (pid != 0)
-    return pid;
   if (sched_setdeadline(period, 2) != 0)
     exit(1);
+  if (notify >= 0) {
+    if (write(notify, "R", 1) != 1)
+      exit(1);
+    close(notify);
+  }
   for (int job = 0; job < 3; job++) {
     for (volatile int n = 0; n < 20000; n++) {
     }
@@ -54,4 +56,13 @@ spawn_periodic(int period)
       exit(1);
   }
   exit(0);
+}
+
+int
+spawn_periodic(int period)
+{
+  int pid = fork();
+  if (pid == 0)
+    run_periodic(period, -1);
+  return pid;
 }

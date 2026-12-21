@@ -8,6 +8,7 @@
 
 struct spinlock tickslock;
 uint ticks;
+int tick_waiters; // Boolean protected by tickslock.
 
 extern char trampoline[], uservec[];
 
@@ -174,7 +175,11 @@ clockintr()
   if (cpuid() == 0) {
     acquire(&tickslock);
     ticks++;
-    wakeup(&ticks);
+    // wakeup clears every registration, including those before sleep().
+    if (tick_waiters) {
+      wakeup(&ticks);
+      tick_waiters = 0;
+    }
     release(&tickslock);
 
     rt_clock_tick(); // Chỉ xử lý RT sau khi đã nhả tickslock.
