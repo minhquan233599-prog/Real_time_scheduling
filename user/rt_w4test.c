@@ -112,7 +112,7 @@ check_event(struct rt_trace_event *e, int index)
       if (s->awaiting_boundary_release) {
         int on_time = s->complete && e->job_id == s->job_id + 1 &&
                       e->release == s->deadline && e->tick == s->deadline &&
-                      e->misses == 0;
+                      e->misses == expected_misses;
         s->boundary_followups++;
         s->boundary_releases_ok += on_time;
         s->awaiting_boundary_release = 0;
@@ -248,6 +248,24 @@ check_event(struct rt_trace_event *e, int index)
   }
 }
 
+// Giữ tỷ lệ C/T của hai worker, dành dư địa cho syscall ở tick 1 ms.
+static int
+spawn_normal(int period, int blocks)
+{
+  int pid = fork();
+  if (pid != 0)
+    return pid;
+
+  if (sched_setdeadline(period, 8) != 0)
+    exit(1);
+  for (int job = 0; job < 3; job++) {
+    run_blocks(blocks);
+    if (rt_job_done() != 0)
+      exit(1);
+  }
+  exit(0);
+}
+
 // Tạo workload cố ý kéo dài để xuất hiện budget hết và deadline miss.
 static int
 spawn_overrun(void)
@@ -283,7 +301,7 @@ wait_success(void)
 }
 
 static int
-run_once(void)
+run_once(int normal_blocks, int verbose)
 {
   memset(tracked, 0, sizeof(tracked));
   memset(&checks, 0, sizeof(checks));
@@ -305,14 +323,14 @@ run_once(void)
   int workers_ok = 1;
   int children = 0;
 
-  int pid = spawn_periodic(8);
+  int pid = spawn_normal(32, normal_blocks);
   int normal_a = pid;
   if (pid < 0)
     workers_ok = 0;
   else
     children++;
 
-  pid = spawn_periodic(12);
+  pid = spawn_normal(48, normal_blocks);
   int normal_b = pid;
   if (pid < 0)
     workers_ok = 0;
@@ -348,15 +366,6 @@ run_once(void)
         read_ok = 0;
         break;
       }
-
-      // In dữ liệu sau khi đã dừng trace để tìm bản ghi sai.
-      // Ép về int chỉ để đọc các giá trị nhỏ trong lượt test ngắn này.
-      printf("TRACE i=%d type=%d cpu=%d pid=%d job=%d tick=%d "
-             "r=%d d=%d next=%d C=%d rem=%d kr=%d aux=%d misses=%d\n",
-             i, event.type, event.cpu, event.pid, (int)event.job_id,
-             (int)event.tick, (int)event.release, (int)event.deadline,
-             (int)event.next_release, event.runtime, event.remaining,
-             event.kernel_resume, event.aux, (int)event.misses);
 
       check_event(&event, i);
     }
@@ -414,6 +423,19 @@ run_once(void)
                                                     late->late_completes == 2 &&
                                                     checks.carry);
 
+  // Luôn kiểm tra toàn bộ trace. Chỉ in chi tiết lượt đầu và lượt lỗi.
+  if (verbose || !ok) {
+    for (int i = 0; i < count; i++) {
+      if (rt_trace_read(i, &event) != 1)
+        return 0;
+      printf("TRACE i=%d type=%d cpu=%d pid=%d job=%d tick=%d "
+             "r=%d d=%d next=%d C=%d rem=%d kr=%d aux=%d misses=%d\n",
+             i, event.type, event.cpu, event.pid, (int)event.job_id,
+             (int)event.tick, (int)event.release, (int)event.deadline,
+             (int)event.next_release, event.runtime, event.remaining,
+             event.kernel_resume, event.aux, (int)event.misses);
+    }
+  }
   return ok;
 }
 
@@ -441,7 +463,9 @@ main(int argc, char *argv[])
     exit(1);
   }
 
-  overrun_blocks = blocks_for_ticks(4);
+  // With a one-tick budget, leave ample work for at least two refills
+  // even when the host delays a timer interrupt during a short burst.
+  overrun_blocks = blocks_for_ticks(8);
 
   if (overrun_blocks <= 0) {
     sched_setpolicy(saved_policy);
@@ -449,6 +473,11 @@ main(int argc, char *argv[])
     exit(1);
   }
 
+  // Dùng chung phép hiệu chuẩn 8 tick để ước lượng công việc 1 tick.
+  int normal_blocks = overrun_blocks / 8;
+  if (normal_blocks < 1)
+    normal_blocks = 1;
+  printf("W4 NORMAL: blocks=%d\n", normal_blocks);
   printf("W4 OVERRUN: blocks=%d\n", overrun_blocks);
 
   int passed = 0;
@@ -457,7 +486,7 @@ main(int argc, char *argv[])
     printf("\nW4 RUN %d/%d\n", i + 1, runs);
 
     // Kiểm tra vòng đời job, budget, completion và carry-over.
-    int ok = run_once();
+    int ok = run_once(normal_blocks, i == 0);
 
     if (ok)
       passed++;
