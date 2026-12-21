@@ -1,0 +1,2168 @@
+COMMIT=d49ef1cf38d281b5f59a1205fa90589c6deb273b DIRTY=True CPUS=1
+make[1]: Entering directory '/home/buicongthanh_20233643/Projects/Real_time_scheduling'
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 1 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+init: starting sh
+$ rt_rmtest pages
+PAGE SNAPSHOT: free=32379 [PASS]
+$ rt_admitprobe 1 7 4 -4
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=7 C=4 rc=-4
+CHECK B admission: expected=-4 actual=-4 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+CHECK restore policy: PASS
+$ rt_admitprobe 0 7 4 0
+policy=0 A: T=5 C=2 rc=0
+policy=0 B: T=7 C=4 rc=0
+CHECK B admission: expected=0 actual=0 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+CHECK restore policy: PASS
+$ rt_admitprobe 0 10 6 0
+policy=0 A: T=5 C=2 rc=0
+policy=0 B: T=10 C=6 rc=0
+CHECK B admission: expected=0 actual=0 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+CHECK restore policy: PASS
+$ rt_admitprobe 1 10 6 0
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=10 C=6 rc=0
+CHECK B admission: expected=0 actual=0 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+CHECK restore policy: PASS
+$ rt_admitprobe 0 10 7 -2
+policy=0 A: T=5 C=2 rc=0
+policy=0 B: T=10 C=7 rc=-2
+CHECK B admission: expected=-2 actual=-2 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+CHECK restore policy: PASS
+$ rt_admitprobe 1 10 7 -2
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=10 C=7 rc=-2
+CHECK B admission: expected=-2 actual=-2 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+CHECK restore policy: PASS
+$ rt_admitprobe 0 0 1 -1
+policy=0 A: T=5 C=2 rc=0
+policy=0 B: T=0 C=1 rc=-1
+CHECK B admission: expected=-1 actual=-1 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+CHECK restore policy: PASS
+$ rt_admitprobe 1 5 0 -1
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=5 C=0 rc=-1
+CHECK B admission: expected=-1 actual=-1 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+CHECK restore policy: PASS
+$ rt_admitprobe 1 5 6 -1
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=5 C=6 rc=-1
+CHECK B admission: expected=-1 actual=-1 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+CHECK restore policy: PASS
+$ rt_admitprobe 0 5 3 0
+policy=0 A: T=5 C=2 rc=0
+policy=0 B: T=5 C=3 rc=0
+CHECK B admission: expected=0 actual=0 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+CHECK restore policy: PASS
+$ rt_admitprobe 1 5 3 0
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=5 C=3 rc=0
+CHECK B admission: expected=0 actual=0 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+CHECK restore policy: PASS
+$ rt_admitprobe 1 2147483647 16 0
+policy=1 A: T=5 C=2 rc=0
+policy=1 B: T=2147483647 C=16 rc=0
+CHECK B admission: expected=0 actual=0 [PASS]
+CHECK A registration: changed=-3 same=0 [PASS]
+CHECK restore policy: PASS
+$ rt_w4test 10
+CAL CLOCK: uptime (guest ticks)
+CAL: blocks=4096 samples=3 total_milliticks=417000 min=138000 max=140000
+CAL ATTEMPTS: 1/3
+CAL SLOWEST: milliticks=140000 in stable window
+CALIBRATION: PASS
+W4 NORMAL: blocks=29
+W4 OVERRUN: blocks=234
+
+W4 RUN 1/10
+TRACE: events=279 lost=0
+EVENTS: release=11 tick=66 dispatch=77 complete=8
+EVENTS: budget0=53 miss=2 refill=52
+CHECK workers: PASS
+CHECK trace integrity: PASS
+CHECK release: PASS
+CHECK budget transitions: PASS
+CHECK dispatch eligibility and CPU: PASS
+CHECK completion: PASS
+CHECK deadline miss and carry-over: PASS
+CHECK normal jobs have zero misses: PASS
+BOUNDARY AT D: covered by the host production-C test
+CHECK miss occurs after deadline: PASS
+CHECK cumulative miss counter: PASS
+CHECK two late jobs counted once each: PASS
+TRACE i=0 type=8 cpu=0 pid=40 job=0 tick=5045 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+TRACE i=1 type=8 cpu=0 pid=42 job=0 tick=5045 r=0 d=0 next=0 C=0 rem=0 kr=0 aux=0 misses=0
+TRACE i=2 type=1 cpu=0 pid=42 job=1 tick=5045 r=5045 d=5077 next=5077 C=8 rem=8 kr=1 aux=0 misses=0
+TRACE i=3 type=2 cpu=0 pid=42 job=1 tick=5045 r=5045 d=5077 next=5077 C=8 rem=8 kr=0 aux=1 misses=0
+TRACE i=4 type=3 cpu=0 pid=42 job=1 tick=5046 r=5045 d=5077 next=5077 C=8 rem=7 kr=1 aux=8 misses=0
+TRACE i=5 type=2 cpu=0 pid=42 job=1 tick=5046 r=5045 d=5077 next=5077 C=8 rem=7 kr=0 aux=1 misses=0
+TRACE i=6 type=5 cpu=0 pid=42 job=1 tick=5046 r=5045 d=5077 next=5077 C=8 rem=0 kr=1 aux=0 misses=0
+TRACE i=7 type=8 cpu=0 pid=43 job=0 tick=5046 r=0 d=0 next=0 C=0 rem=0 kr=0 aux=0 misses=0
+TRACE i=8 type=1 cpu=0 pid=43 job=1 tick=5046 r=5046 d=5094 next=5094 C=8 rem=8 kr=1 aux=0 misses=0
+TRACE i=9 type=2 cpu=0 pid=43 job=1 tick=5046 r=5046 d=5094 next=5094 C=8 rem=8 kr=0 aux=1 misses=0
+TRACE i=10 type=3 cpu=0 pid=43 job=1 tick=5047 r=5046 d=5094 next=5094 C=8 rem=7 kr=1 aux=8 misses=0
+TRACE i=11 type=2 cpu=0 pid=43 job=1 tick=5047 r=5046 d=5094 next=5094 C=8 rem=7 kr=0 aux=1 misses=0
+TRACE i=12 type=5 cpu=0 pid=43 job=1 tick=5047 r=5046 d=5094 next=5094 C=8 rem=0 kr=1 aux=0 misses=0
+TRACE i=13 type=1 cpu=0 pid=42 job=2 tick=5077 r=5077 d=5109 next=5109 C=8 rem=8 kr=0 aux=0 misses=0
+TRACE i=14 type=2 cpu=0 pid=42 job=2 tick=5077 r=5077 d=5109 next=5109 C=8 rem=8 kr=0 aux=1 misses=0
+TRACE i=15 type=3 cpu=0 pid=42 job=2 tick=5078 r=5077 d=5109 next=5109 C=8 rem=7 kr=1 aux=8 misses=0
+TRACE i=16 type=2 cpu=0 pid=42 job=2 tick=5078 r=5077 d=5109 next=5109 C=8 rem=7 kr=0 aux=1 misses=0
+TRACE i=17 type=3 cpu=0 pid=42 job=2 tick=5079 r=5077 d=5109 next=5109 C=8 rem=6 kr=1 aux=7 misses=0
+TRACE i=18 type=2 cpu=0 pid=42 job=2 tick=5079 r=5077 d=5109 next=5109 C=8 rem=6 kr=0 aux=1 misses=0
+TRACE i=19 type=3 cpu=0 pid=42 job=2 tick=5080 r=5077 d=5109 next=5109 C=8 rem=5 kr=1 aux=6 misses=0
+TRACE i=20 type=2 cpu=0 pid=42 job=2 tick=5080 r=5077 d=5109 next=5109 C=8 rem=5 kr=0 aux=1 misses=0
+TRACE i=21 type=5 cpu=0 pid=42 job=2 tick=5080 r=5077 d=5109 next=5109 C=8 rem=0 kr=1 aux=0 misses=0
+TRACE i=22 type=1 cpu=0 pid=43 job=2 tick=5094 r=5094 d=5142 next=5142 C=8 rem=8 kr=0 aux=0 misses=0
+TRACE i=23 type=2 cpu=0 pid=43 job=2 tick=5094 r=5094 d=5142 next=5142 C=8 rem=8 kr=0 aux=1 misses=0
+TRACE i=24 type=3 cpu=0 pid=43 job=2 tick=5095 r=5094 d=5142 next=5142 C=8 rem=7 kr=1 aux=8 misses=0
+TRACE i=25 type=2 cpu=0 pid=43 job=2 tick=5095 r=5094 d=5142 next=5142 C=8 rem=7 kr=0 aux=1 misses=0
+TRACE i=26 type=3 cpu=0 pid=43 job=2 tick=5096 r=5094 d=5142 next=5142 C=8 rem=6 kr=1 aux=7 misses=0
+TRACE i=27 type=2 cpu=0 pid=43 job=2 tick=5096 r=5094 d=5142 next=5142 C=8 rem=6 kr=0 aux=1 misses=0
+TRACE i=28 type=3 cpu=0 pid=43 job=2 tick=5097 r=5094 d=5142 next=5142 C=8 rem=5 kr=1 aux=6 misses=0
+TRACE i=29 type=2 cpu=0 pid=43 job=2 tick=5097 r=5094 d=5142 next=5142 C=8 rem=5 kr=0 aux=1 misses=0
+TRACE i=30 type=5 cpu=0 pid=43 job=2 tick=5097 r=5094 d=5142 next=5142 C=8 rem=0 kr=1 aux=0 misses=0
+TRACE i=31 type=1 cpu=0 pid=42 job=3 tick=5109 r=5109 d=5141 next=5141 C=8 rem=8 kr=0 aux=0 misses=0
+TRACE i=32 type=2 cpu=0 pid=42 job=3 tick=5109 r=5109 d=5141 next=5141 C=8 rem=8 kr=0 aux=1 misses=0
+TRACE i=33 type=3 cpu=0 pid=42 job=3 tick=5110 r=5109 d=5141 next=5141 C=8 rem=7 kr=1 aux=8 misses=0
+TRACE i=34 type=2 cpu=0 pid=42 job=3 tick=5110 r=5109 d=5141 next=5141 C=8 rem=7 kr=0 aux=1 misses=0
+TRACE i=35 type=3 cpu=0 pid=42 job=3 tick=5111 r=5109 d=5141 next=5141 C=8 rem=6 kr=1 aux=7 misses=0
+TRACE i=36 type=2 cpu=0 pid=42 job=3 tick=5111 r=5109 d=5141 next=5141 C=8 rem=6 kr=0 aux=1 misses=0
+TRACE i=37 type=3 cpu=0 pid=42 job=3 tick=5112 r=5109 d=5141 next=5141 C=8 rem=5 kr=1 aux=6 misses=0
+TRACE i=38 type=2 cpu=0 pid=42 job=3 tick=5112 r=5109 d=5141 next=5141 C=8 rem=5 kr=0 aux=1 misses=0
+TRACE i=39 type=5 cpu=0 pid=42 job=3 tick=5112 r=5109 d=5141 next=5141 C=8 rem=0 kr=1 aux=0 misses=0
+TRACE i=40 type=1 cpu=0 pid=42 job=4 tick=5141 r=5141 d=5173 next=5173 C=8 rem=8 kr=0 aux=0 misses=0
+TRACE i=41 type=2 cpu=0 pid=42 job=4 tick=5141 r=5141 d=5173 next=5173 C=8 rem=8 kr=0 aux=1 misses=0
+TRACE i=42 type=8 cpu=0 pid=40 job=0 tick=5141 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+TRACE i=43 type=1 cpu=0 pid=43 job=3 tick=5142 r=5142 d=5190 next=5190 C=8 rem=8 kr=0 aux=0 misses=0
+TRACE i=44 type=2 cpu=0 pid=43 job=3 tick=5142 r=5142 d=5190 next=5190 C=8 rem=8 kr=0 aux=1 misses=0
+TRACE i=45 type=3 cpu=0 pid=43 job=3 tick=5143 r=5142 d=5190 next=5190 C=8 rem=7 kr=1 aux=8 misses=0
+TRACE i=46 type=2 cpu=0 pid=43 job=3 tick=5143 r=5142 d=5190 next=5190 C=8 rem=7 kr=0 aux=1 misses=0
+TRACE i=47 type=3 cpu=0 pid=43 job=3 tick=5144 r=5142 d=5190 next=5190 C=8 rem=6 kr=1 aux=7 misses=0
+TRACE i=48 type=2 cpu=0 pid=43 job=3 tick=5144 r=5142 d=5190 next=5190 C=8 rem=6 kr=0 aux=1 misses=0
+TRACE i=49 type=5 cpu=0 pid=43 job=3 tick=5144 r=5142 d=5190 next=5190 C=8 rem=0 kr=1 aux=0 misses=0
+TRACE i=50 type=8 cpu=0 pid=40 job=0 tick=5144 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+TRACE i=51 type=1 cpu=0 pid=43 job=4 tick=5190 r=5190 d=5238 next=5238 C=8 rem=8 kr=0 aux=0 misses=0
+TRACE i=52 type=2 cpu=0 pid=43 job=4 tick=5190 r=5190 d=5238 next=5238 C=8 rem=8 kr=0 aux=1 misses=0
+TRACE i=53 type=8 cpu=0 pid=40 job=0 tick=5190 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+TRACE i=54 type=8 cpu=0 pid=40 job=0 tick=5191 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+TRACE i=55 type=8 cpu=0 pid=44 job=0 tick=5191 r=0 d=0 next=0 C=0 rem=0 kr=0 aux=0 misses=0
+TRACE i=56 type=1 cpu=0 pid=44 job=1 tick=5191 r=5191 d=5197 next=5197 C=1 rem=1 kr=1 aux=0 misses=0
+TRACE i=57 type=2 cpu=0 pid=44 job=1 tick=5191 r=5191 d=5197 next=5197 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=58 type=3 cpu=0 pid=44 job=1 tick=5192 r=5191 d=5197 next=5197 C=1 rem=0 kr=1 aux=1 misses=0
+TRACE i=59 type=4 cpu=0 pid=44 job=1 tick=5192 r=5191 d=5197 next=5197 C=1 rem=0 kr=1 aux=0 misses=0
+TRACE i=60 type=7 cpu=0 pid=44 job=1 tick=5197 r=5191 d=5197 next=5203 C=1 rem=1 kr=0 aux=0 misses=0
+TRACE i=61 type=2 cpu=0 pid=44 job=1 tick=5197 r=5191 d=5197 next=5203 C=1 rem=1 kr=0 aux=1 misses=0
+TRACE i=62 type=3 cpu=0 pid=44 job=1 tick=5198 r=5191 d=5197 next=5203 C=1 rem=0 kr=1 aux=1 misses=0
+TRACE i=63 type=4 cpu=0 pid=44 job=1 tick=5198 r=5191 d=5197 next=5203 C=1 rem=0 kr=1 aux=0 misses=0
+TRACE i=64 type=6 cpu=0 pid=44 job=1 tick=5198 r=5191 d=5197 next=5203 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=65 type=7 cpu=0 pid=44 job=1 tick=5203 r=5191 d=5197 next=5209 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=66 type=2 cpu=0 pid=44 job=1 tick=5203 r=5191 d=5197 next=5209 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=67 type=3 cpu=0 pid=44 job=1 tick=5204 r=5191 d=5197 next=5209 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=68 type=4 cpu=0 pid=44 job=1 tick=5204 r=5191 d=5197 next=5209 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=69 type=7 cpu=0 pid=44 job=1 tick=5209 r=5191 d=5197 next=5215 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=70 type=2 cpu=0 pid=44 job=1 tick=5209 r=5191 d=5197 next=5215 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=71 type=3 cpu=0 pid=44 job=1 tick=5210 r=5191 d=5197 next=5215 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=72 type=4 cpu=0 pid=44 job=1 tick=5210 r=5191 d=5197 next=5215 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=73 type=7 cpu=0 pid=44 job=1 tick=5215 r=5191 d=5197 next=5221 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=74 type=2 cpu=0 pid=44 job=1 tick=5215 r=5191 d=5197 next=5221 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=75 type=3 cpu=0 pid=44 job=1 tick=5216 r=5191 d=5197 next=5221 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=76 type=4 cpu=0 pid=44 job=1 tick=5216 r=5191 d=5197 next=5221 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=77 type=7 cpu=0 pid=44 job=1 tick=5221 r=5191 d=5197 next=5227 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=78 type=2 cpu=0 pid=44 job=1 tick=5221 r=5191 d=5197 next=5227 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=79 type=3 cpu=0 pid=44 job=1 tick=5222 r=5191 d=5197 next=5227 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=80 type=4 cpu=0 pid=44 job=1 tick=5222 r=5191 d=5197 next=5227 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=81 type=7 cpu=0 pid=44 job=1 tick=5227 r=5191 d=5197 next=5233 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=82 type=2 cpu=0 pid=44 job=1 tick=5227 r=5191 d=5197 next=5233 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=83 type=3 cpu=0 pid=44 job=1 tick=5228 r=5191 d=5197 next=5233 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=84 type=4 cpu=0 pid=44 job=1 tick=5228 r=5191 d=5197 next=5233 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=85 type=7 cpu=0 pid=44 job=1 tick=5233 r=5191 d=5197 next=5239 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=86 type=2 cpu=0 pid=44 job=1 tick=5233 r=5191 d=5197 next=5239 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=87 type=3 cpu=0 pid=44 job=1 tick=5234 r=5191 d=5197 next=5239 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=88 type=4 cpu=0 pid=44 job=1 tick=5234 r=5191 d=5197 next=5239 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=89 type=7 cpu=0 pid=44 job=1 tick=5239 r=5191 d=5197 next=5245 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=90 type=2 cpu=0 pid=44 job=1 tick=5239 r=5191 d=5197 next=5245 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=91 type=3 cpu=0 pid=44 job=1 tick=5240 r=5191 d=5197 next=5245 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=92 type=4 cpu=0 pid=44 job=1 tick=5240 r=5191 d=5197 next=5245 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=93 type=7 cpu=0 pid=44 job=1 tick=5245 r=5191 d=5197 next=5251 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=94 type=2 cpu=0 pid=44 job=1 tick=5245 r=5191 d=5197 next=5251 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=95 type=3 cpu=0 pid=44 job=1 tick=5246 r=5191 d=5197 next=5251 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=96 type=4 cpu=0 pid=44 job=1 tick=5246 r=5191 d=5197 next=5251 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=97 type=7 cpu=0 pid=44 job=1 tick=5251 r=5191 d=5197 next=5257 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=98 type=2 cpu=0 pid=44 job=1 tick=5251 r=5191 d=5197 next=5257 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=99 type=3 cpu=0 pid=44 job=1 tick=5252 r=5191 d=5197 next=5257 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=100 type=4 cpu=0 pid=44 job=1 tick=5252 r=5191 d=5197 next=5257 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=101 type=7 cpu=0 pid=44 job=1 tick=5257 r=5191 d=5197 next=5263 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=102 type=2 cpu=0 pid=44 job=1 tick=5257 r=5191 d=5197 next=5263 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=103 type=3 cpu=0 pid=44 job=1 tick=5258 r=5191 d=5197 next=5263 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=104 type=4 cpu=0 pid=44 job=1 tick=5258 r=5191 d=5197 next=5263 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=105 type=7 cpu=0 pid=44 job=1 tick=5263 r=5191 d=5197 next=5269 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=106 type=2 cpu=0 pid=44 job=1 tick=5263 r=5191 d=5197 next=5269 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=107 type=3 cpu=0 pid=44 job=1 tick=5264 r=5191 d=5197 next=5269 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=108 type=4 cpu=0 pid=44 job=1 tick=5264 r=5191 d=5197 next=5269 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=109 type=7 cpu=0 pid=44 job=1 tick=5269 r=5191 d=5197 next=5275 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=110 type=2 cpu=0 pid=44 job=1 tick=5269 r=5191 d=5197 next=5275 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=111 type=3 cpu=0 pid=44 job=1 tick=5270 r=5191 d=5197 next=5275 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=112 type=4 cpu=0 pid=44 job=1 tick=5270 r=5191 d=5197 next=5275 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=113 type=7 cpu=0 pid=44 job=1 tick=5275 r=5191 d=5197 next=5281 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=114 type=2 cpu=0 pid=44 job=1 tick=5275 r=5191 d=5197 next=5281 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=115 type=3 cpu=0 pid=44 job=1 tick=5276 r=5191 d=5197 next=5281 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=116 type=4 cpu=0 pid=44 job=1 tick=5276 r=5191 d=5197 next=5281 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=117 type=7 cpu=0 pid=44 job=1 tick=5281 r=5191 d=5197 next=5287 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=118 type=2 cpu=0 pid=44 job=1 tick=5281 r=5191 d=5197 next=5287 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=119 type=3 cpu=0 pid=44 job=1 tick=5282 r=5191 d=5197 next=5287 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=120 type=4 cpu=0 pid=44 job=1 tick=5282 r=5191 d=5197 next=5287 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=121 type=7 cpu=0 pid=44 job=1 tick=5287 r=5191 d=5197 next=5293 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=122 type=2 cpu=0 pid=44 job=1 tick=5287 r=5191 d=5197 next=5293 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=123 type=3 cpu=0 pid=44 job=1 tick=5288 r=5191 d=5197 next=5293 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=124 type=4 cpu=0 pid=44 job=1 tick=5288 r=5191 d=5197 next=5293 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=125 type=7 cpu=0 pid=44 job=1 tick=5293 r=5191 d=5197 next=5299 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=126 type=2 cpu=0 pid=44 job=1 tick=5293 r=5191 d=5197 next=5299 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=127 type=3 cpu=0 pid=44 job=1 tick=5294 r=5191 d=5197 next=5299 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=128 type=4 cpu=0 pid=44 job=1 tick=5294 r=5191 d=5197 next=5299 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=129 type=7 cpu=0 pid=44 job=1 tick=5299 r=5191 d=5197 next=5305 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=130 type=2 cpu=0 pid=44 job=1 tick=5299 r=5191 d=5197 next=5305 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=131 type=3 cpu=0 pid=44 job=1 tick=5300 r=5191 d=5197 next=5305 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=132 type=4 cpu=0 pid=44 job=1 tick=5300 r=5191 d=5197 next=5305 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=133 type=7 cpu=0 pid=44 job=1 tick=5305 r=5191 d=5197 next=5311 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=134 type=2 cpu=0 pid=44 job=1 tick=5305 r=5191 d=5197 next=5311 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=135 type=3 cpu=0 pid=44 job=1 tick=5306 r=5191 d=5197 next=5311 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=136 type=4 cpu=0 pid=44 job=1 tick=5306 r=5191 d=5197 next=5311 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=137 type=7 cpu=0 pid=44 job=1 tick=5311 r=5191 d=5197 next=5317 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=138 type=2 cpu=0 pid=44 job=1 tick=5311 r=5191 d=5197 next=5317 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=139 type=3 cpu=0 pid=44 job=1 tick=5312 r=5191 d=5197 next=5317 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=140 type=4 cpu=0 pid=44 job=1 tick=5312 r=5191 d=5197 next=5317 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=141 type=7 cpu=0 pid=44 job=1 tick=5317 r=5191 d=5197 next=5323 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=142 type=2 cpu=0 pid=44 job=1 tick=5317 r=5191 d=5197 next=5323 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=143 type=3 cpu=0 pid=44 job=1 tick=5318 r=5191 d=5197 next=5323 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=144 type=4 cpu=0 pid=44 job=1 tick=5318 r=5191 d=5197 next=5323 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=145 type=7 cpu=0 pid=44 job=1 tick=5323 r=5191 d=5197 next=5329 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=146 type=2 cpu=0 pid=44 job=1 tick=5323 r=5191 d=5197 next=5329 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=147 type=3 cpu=0 pid=44 job=1 tick=5324 r=5191 d=5197 next=5329 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=148 type=4 cpu=0 pid=44 job=1 tick=5324 r=5191 d=5197 next=5329 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=149 type=7 cpu=0 pid=44 job=1 tick=5329 r=5191 d=5197 next=5335 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=150 type=2 cpu=0 pid=44 job=1 tick=5329 r=5191 d=5197 next=5335 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=151 type=3 cpu=0 pid=44 job=1 tick=5330 r=5191 d=5197 next=5335 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=152 type=4 cpu=0 pid=44 job=1 tick=5330 r=5191 d=5197 next=5335 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=153 type=7 cpu=0 pid=44 job=1 tick=5335 r=5191 d=5197 next=5341 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=154 type=2 cpu=0 pid=44 job=1 tick=5335 r=5191 d=5197 next=5341 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=155 type=3 cpu=0 pid=44 job=1 tick=5336 r=5191 d=5197 next=5341 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=156 type=4 cpu=0 pid=44 job=1 tick=5336 r=5191 d=5197 next=5341 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=157 type=7 cpu=0 pid=44 job=1 tick=5341 r=5191 d=5197 next=5347 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=158 type=2 cpu=0 pid=44 job=1 tick=5341 r=5191 d=5197 next=5347 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=159 type=3 cpu=0 pid=44 job=1 tick=5342 r=5191 d=5197 next=5347 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=160 type=4 cpu=0 pid=44 job=1 tick=5342 r=5191 d=5197 next=5347 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=161 type=7 cpu=0 pid=44 job=1 tick=5347 r=5191 d=5197 next=5353 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=162 type=2 cpu=0 pid=44 job=1 tick=5347 r=5191 d=5197 next=5353 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=163 type=3 cpu=0 pid=44 job=1 tick=5348 r=5191 d=5197 next=5353 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=164 type=4 cpu=0 pid=44 job=1 tick=5348 r=5191 d=5197 next=5353 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=165 type=7 cpu=0 pid=44 job=1 tick=5353 r=5191 d=5197 next=5359 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=166 type=2 cpu=0 pid=44 job=1 tick=5353 r=5191 d=5197 next=5359 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=167 type=3 cpu=0 pid=44 job=1 tick=5354 r=5191 d=5197 next=5359 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=168 type=4 cpu=0 pid=44 job=1 tick=5354 r=5191 d=5197 next=5359 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=169 type=7 cpu=0 pid=44 job=1 tick=5359 r=5191 d=5197 next=5365 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=170 type=2 cpu=0 pid=44 job=1 tick=5359 r=5191 d=5197 next=5365 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=171 type=3 cpu=0 pid=44 job=1 tick=5360 r=5191 d=5197 next=5365 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=172 type=4 cpu=0 pid=44 job=1 tick=5360 r=5191 d=5197 next=5365 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=173 type=7 cpu=0 pid=44 job=1 tick=5365 r=5191 d=5197 next=5371 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=174 type=2 cpu=0 pid=44 job=1 tick=5365 r=5191 d=5197 next=5371 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=175 type=3 cpu=0 pid=44 job=1 tick=5366 r=5191 d=5197 next=5371 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=176 type=4 cpu=0 pid=44 job=1 tick=5366 r=5191 d=5197 next=5371 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=177 type=7 cpu=0 pid=44 job=1 tick=5371 r=5191 d=5197 next=5377 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=178 type=2 cpu=0 pid=44 job=1 tick=5371 r=5191 d=5197 next=5377 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=179 type=3 cpu=0 pid=44 job=1 tick=5372 r=5191 d=5197 next=5377 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=180 type=4 cpu=0 pid=44 job=1 tick=5372 r=5191 d=5197 next=5377 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=181 type=7 cpu=0 pid=44 job=1 tick=5377 r=5191 d=5197 next=5383 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=182 type=2 cpu=0 pid=44 job=1 tick=5377 r=5191 d=5197 next=5383 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=183 type=5 cpu=0 pid=44 job=1 tick=5377 r=5191 d=5197 next=5383 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=184 type=1 cpu=0 pid=44 job=2 tick=5383 r=5383 d=5389 next=5389 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=185 type=2 cpu=0 pid=44 job=2 tick=5383 r=5383 d=5389 next=5389 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=186 type=3 cpu=0 pid=44 job=2 tick=5384 r=5383 d=5389 next=5389 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=187 type=4 cpu=0 pid=44 job=2 tick=5384 r=5383 d=5389 next=5389 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=188 type=7 cpu=0 pid=44 job=2 tick=5389 r=5383 d=5389 next=5395 C=1 rem=1 kr=0 aux=0 misses=1
+TRACE i=189 type=2 cpu=0 pid=44 job=2 tick=5389 r=5383 d=5389 next=5395 C=1 rem=1 kr=0 aux=1 misses=1
+TRACE i=190 type=3 cpu=0 pid=44 job=2 tick=5390 r=5383 d=5389 next=5395 C=1 rem=0 kr=1 aux=1 misses=1
+TRACE i=191 type=4 cpu=0 pid=44 job=2 tick=5390 r=5383 d=5389 next=5395 C=1 rem=0 kr=1 aux=0 misses=1
+TRACE i=192 type=6 cpu=0 pid=44 job=2 tick=5390 r=5383 d=5389 next=5395 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=193 type=7 cpu=0 pid=44 job=2 tick=5395 r=5383 d=5389 next=5401 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=194 type=2 cpu=0 pid=44 job=2 tick=5395 r=5383 d=5389 next=5401 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=195 type=3 cpu=0 pid=44 job=2 tick=5396 r=5383 d=5389 next=5401 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=196 type=4 cpu=0 pid=44 job=2 tick=5396 r=5383 d=5389 next=5401 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=197 type=7 cpu=0 pid=44 job=2 tick=5401 r=5383 d=5389 next=5407 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=198 type=2 cpu=0 pid=44 job=2 tick=5401 r=5383 d=5389 next=5407 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=199 type=3 cpu=0 pid=44 job=2 tick=5402 r=5383 d=5389 next=5407 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=200 type=4 cpu=0 pid=44 job=2 tick=5402 r=5383 d=5389 next=5407 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=201 type=7 cpu=0 pid=44 job=2 tick=5407 r=5383 d=5389 next=5413 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=202 type=2 cpu=0 pid=44 job=2 tick=5407 r=5383 d=5389 next=5413 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=203 type=3 cpu=0 pid=44 job=2 tick=5408 r=5383 d=5389 next=5413 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=204 type=4 cpu=0 pid=44 job=2 tick=5408 r=5383 d=5389 next=5413 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=205 type=7 cpu=0 pid=44 job=2 tick=5413 r=5383 d=5389 next=5419 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=206 type=2 cpu=0 pid=44 job=2 tick=5413 r=5383 d=5389 next=5419 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=207 type=3 cpu=0 pid=44 job=2 tick=5414 r=5383 d=5389 next=5419 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=208 type=4 cpu=0 pid=44 job=2 tick=5414 r=5383 d=5389 next=5419 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=209 type=7 cpu=0 pid=44 job=2 tick=5419 r=5383 d=5389 next=5425 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=210 type=2 cpu=0 pid=44 job=2 tick=5419 r=5383 d=5389 next=5425 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=211 type=3 cpu=0 pid=44 job=2 tick=5420 r=5383 d=5389 next=5425 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=212 type=4 cpu=0 pid=44 job=2 tick=5420 r=5383 d=5389 next=5425 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=213 type=7 cpu=0 pid=44 job=2 tick=5425 r=5383 d=5389 next=5431 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=214 type=2 cpu=0 pid=44 job=2 tick=5425 r=5383 d=5389 next=5431 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=215 type=3 cpu=0 pid=44 job=2 tick=5426 r=5383 d=5389 next=5431 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=216 type=4 cpu=0 pid=44 job=2 tick=5426 r=5383 d=5389 next=5431 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=217 type=7 cpu=0 pid=44 job=2 tick=5431 r=5383 d=5389 next=5437 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=218 type=2 cpu=0 pid=44 job=2 tick=5431 r=5383 d=5389 next=5437 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=219 type=3 cpu=0 pid=44 job=2 tick=5432 r=5383 d=5389 next=5437 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=220 type=4 cpu=0 pid=44 job=2 tick=5432 r=5383 d=5389 next=5437 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=221 type=7 cpu=0 pid=44 job=2 tick=5437 r=5383 d=5389 next=5443 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=222 type=2 cpu=0 pid=44 job=2 tick=5437 r=5383 d=5389 next=5443 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=223 type=3 cpu=0 pid=44 job=2 tick=5438 r=5383 d=5389 next=5443 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=224 type=4 cpu=0 pid=44 job=2 tick=5438 r=5383 d=5389 next=5443 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=225 type=7 cpu=0 pid=44 job=2 tick=5443 r=5383 d=5389 next=5449 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=226 type=2 cpu=0 pid=44 job=2 tick=5443 r=5383 d=5389 next=5449 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=227 type=3 cpu=0 pid=44 job=2 tick=5444 r=5383 d=5389 next=5449 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=228 type=4 cpu=0 pid=44 job=2 tick=5444 r=5383 d=5389 next=5449 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=229 type=7 cpu=0 pid=44 job=2 tick=5449 r=5383 d=5389 next=5455 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=230 type=2 cpu=0 pid=44 job=2 tick=5449 r=5383 d=5389 next=5455 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=231 type=3 cpu=0 pid=44 job=2 tick=5450 r=5383 d=5389 next=5455 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=232 type=4 cpu=0 pid=44 job=2 tick=5450 r=5383 d=5389 next=5455 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=233 type=7 cpu=0 pid=44 job=2 tick=5455 r=5383 d=5389 next=5461 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=234 type=2 cpu=0 pid=44 job=2 tick=5455 r=5383 d=5389 next=5461 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=235 type=3 cpu=0 pid=44 job=2 tick=5456 r=5383 d=5389 next=5461 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=236 type=4 cpu=0 pid=44 job=2 tick=5456 r=5383 d=5389 next=5461 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=237 type=7 cpu=0 pid=44 job=2 tick=5461 r=5383 d=5389 next=5467 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=238 type=2 cpu=0 pid=44 job=2 tick=5461 r=5383 d=5389 next=5467 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=239 type=3 cpu=0 pid=44 job=2 tick=5462 r=5383 d=5389 next=5467 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=240 type=4 cpu=0 pid=44 job=2 tick=5462 r=5383 d=5389 next=5467 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=241 type=7 cpu=0 pid=44 job=2 tick=5467 r=5383 d=5389 next=5473 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=242 type=2 cpu=0 pid=44 job=2 tick=5467 r=5383 d=5389 next=5473 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=243 type=3 cpu=0 pid=44 job=2 tick=5468 r=5383 d=5389 next=5473 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=244 type=4 cpu=0 pid=44 job=2 tick=5468 r=5383 d=5389 next=5473 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=245 type=7 cpu=0 pid=44 job=2 tick=5473 r=5383 d=5389 next=5479 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=246 type=2 cpu=0 pid=44 job=2 tick=5473 r=5383 d=5389 next=5479 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=247 type=3 cpu=0 pid=44 job=2 tick=5474 r=5383 d=5389 next=5479 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=248 type=4 cpu=0 pid=44 job=2 tick=5474 r=5383 d=5389 next=5479 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=249 type=7 cpu=0 pid=44 job=2 tick=5479 r=5383 d=5389 next=5485 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=250 type=2 cpu=0 pid=44 job=2 tick=5479 r=5383 d=5389 next=5485 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=251 type=3 cpu=0 pid=44 job=2 tick=5480 r=5383 d=5389 next=5485 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=252 type=4 cpu=0 pid=44 job=2 tick=5480 r=5383 d=5389 next=5485 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=253 type=7 cpu=0 pid=44 job=2 tick=5485 r=5383 d=5389 next=5491 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=254 type=2 cpu=0 pid=44 job=2 tick=5485 r=5383 d=5389 next=5491 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=255 type=3 cpu=0 pid=44 job=2 tick=5486 r=5383 d=5389 next=5491 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=256 type=4 cpu=0 pid=44 job=2 tick=5486 r=5383 d=5389 next=5491 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=257 type=7 cpu=0 pid=44 job=2 tick=5491 r=5383 d=5389 next=5497 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=258 type=2 cpu=0 pid=44 job=2 tick=5491 r=5383 d=5389 next=5497 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=259 type=3 cpu=0 pid=44 job=2 tick=5492 r=5383 d=5389 next=5497 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=260 type=4 cpu=0 pid=44 job=2 tick=5492 r=5383 d=5389 next=5497 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=261 type=7 cpu=0 pid=44 job=2 tick=5497 r=5383 d=5389 next=5503 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=262 type=2 cpu=0 pid=44 job=2 tick=5497 r=5383 d=5389 next=5503 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=263 type=3 cpu=0 pid=44 job=2 tick=5498 r=5383 d=5389 next=5503 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=264 type=4 cpu=0 pid=44 job=2 tick=5498 r=5383 d=5389 next=5503 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=265 type=7 cpu=0 pid=44 job=2 tick=5503 r=5383 d=5389 next=5509 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=266 type=2 cpu=0 pid=44 job=2 tick=5503 r=5383 d=5389 next=5509 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=267 type=3 cpu=0 pid=44 job=2 tick=5504 r=5383 d=5389 next=5509 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=268 type=4 cpu=0 pid=44 job=2 tick=5504 r=5383 d=5389 next=5509 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=269 type=7 cpu=0 pid=44 job=2 tick=5509 r=5383 d=5389 next=5515 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=270 type=2 cpu=0 pid=44 job=2 tick=5509 r=5383 d=5389 next=5515 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=271 type=3 cpu=0 pid=44 job=2 tick=5510 r=5383 d=5389 next=5515 C=1 rem=0 kr=1 aux=1 misses=2
+TRACE i=272 type=4 cpu=0 pid=44 job=2 tick=5510 r=5383 d=5389 next=5515 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=273 type=2 cpu=0 pid=44 job=2 tick=5510 r=5383 d=5389 next=5515 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=274 type=5 cpu=0 pid=44 job=2 tick=5510 r=5383 d=5389 next=5515 C=1 rem=0 kr=1 aux=0 misses=2
+TRACE i=275 type=1 cpu=0 pid=44 job=3 tick=5515 r=5515 d=5521 next=5521 C=1 rem=1 kr=0 aux=0 misses=2
+TRACE i=276 type=2 cpu=0 pid=44 job=3 tick=5515 r=5515 d=5521 next=5521 C=1 rem=1 kr=0 aux=1 misses=2
+TRACE i=277 type=8 cpu=0 pid=40 job=0 tick=5515 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+TRACE i=278 type=8 cpu=0 pid=40 job=0 tick=5516 r=0 d=0 next=0 C=0 rem=0 kr=1 aux=0 misses=0
+W4 RUN 1: PASS
+
+W4 RUN 2/10
+TRACE: events=294 lost=0
+EVENTS: release=11 tick=70 dispatch=81 complete=8
+EVENTS: budget0=56 miss=2 refill=56
+CHECK workers: PASS
+CHECK trace integrity: PASS
+CHECK release: PASS
+CHECK budget transitions: PASS
+CHECK dispatch eligibility and CPU: PASS
+CHECK completion: PASS
+CHECK deadline miss and carry-over: PASS
+CHECK normal jobs have zero misses: PASS
+BOUNDARY AT D: covered by the host production-C test
+CHECK miss occurs after deadline: PASS
+CHECK cumulative miss counter: PASS
+CHECK two late jobs counted once each: PASS
+W4 RUN 2: PASS
+
+W4 RUN 3/10
+TRACE: events=315 lost=0
+EVENTS: release=11 tick=76 dispatch=87 complete=8
+EVENTS: budget0=61 miss=2 refill=60
+CHECK workers: PASS
+CHECK trace integrity: PASS
+CHECK release: PASS
+CHECK budget transitions: PASS
+CHECK dispatch eligibility and CPU: PASS
+CHECK completion: PASS
+CHECK deadline miss and carry-over: PASS
+CHECK normal jobs have zero misses: PASS
+BOUNDARY AT D: covered by the host production-C test
+CHECK miss occurs after deadline: PASS
+CHECK cumulative miss counter: PASS
+CHECK two late jobs counted once each: PASS
+W4 RUN 3: PASS
+
+W4 RUN 4/10
+TRACE: events=311 lost=0
+EVENTS: release=11 tick=75 dispatch=86 complete=8
+EVENTS: budget0=59 miss=2 refill=59
+CHECK workers: PASS
+CHECK trace integrity: PASS
+CHECK release: PASS
+CHECK budget transitions: PASS
+CHECK dispatch eligibility and CPU: PASS
+CHECK completion: PASS
+CHECK deadline miss and carry-over: PASS
+CHECK normal jobs have zero misses: PASS
+BOUNDARY AT D: covered by the host production-C test
+CHECK miss occurs after deadline: PASS
+CHECK cumulative miss counter: PASS
+CHECK two late jobs counted once each: PASS
+W4 RUN 4: PASS
+
+W4 RUN 5/10
+TRACE: events=321 lost=0
+EVENTS: release=11 tick=78 dispatch=89 complete=8
+EVENTS: budget0=62 miss=2 refill=62
+CHECK workers: PASS
+CHECK trace integrity: PASS
+CHECK release: PASS
+CHECK budget transitions: PASS
+CHECK dispatch eligibility and CPU: PASS
+CHECK completion: PASS
+CHECK deadline miss and carry-over: PASS
+CHECK normal jobs have zero misses: PASS
+BOUNDARY AT D: covered by the host production-C test
+CHECK miss occurs after deadline: PASS
+CHECK cumulative miss counter: PASS
+CHECK two late jobs counted once each: PASS
+W4 RUN 5: PASS
+
+W4 RUN 6/10
+TRACE: events=215 lost=0
+EVENTS: release=11 tick=51 dispatch=62 complete=8
+EVENTS: budget0=35 miss=2 refill=35
+CHECK workers: PASS
+CHECK trace integrity: PASS
+CHECK release: PASS
+CHECK budget transitions: PASS
+CHECK dispatch eligibility and CPU: PASS
+CHECK completion: PASS
+CHECK deadline miss and carry-over: PASS
+CHECK normal jobs have zero misses: PASS
+BOUNDARY AT D: covered by the host production-C test
+CHECK miss occurs after deadline: PASS
+CHECK cumulative miss counter: PASS
+CHECK two late jobs counted once each: PASS
+W4 RUN 6: PASS
+
+W4 RUN 7/10
+TRACE: events=344 lost=0
+EVENTS: release=11 tick=82 dispatch=93 complete=8
+EVENTS: budget0=69 miss=2 refill=69
+CHECK workers: PASS
+CHECK trace integrity: PASS
+CHECK release: PASS
+CHECK budget transitions: PASS
+CHECK dispatch eligibility and CPU: PASS
+CHECK completion: PASS
+CHECK deadline miss and carry-over: PASS
+CHECK normal jobs have zero misses: PASS
+BOUNDARY AT D: covered by the host production-C test
+CHECK miss occurs after deadline: PASS
+CHECK cumulative miss counter: PASS
+CHECK two late jobs counted once each: PASS
+W4 RUN 7: PASS
+
+W4 RUN 8/10
+TRACE: events=273 lost=0
+EVENTS: release=11 tick=65 dispatch=76 complete=8
+EVENTS: budget0=51 miss=2 refill=51
+CHECK workers: PASS
+CHECK trace integrity: PASS
+CHECK release: PASS
+CHECK budget transitions: PASS
+CHECK dispatch eligibility and CPU: PASS
+CHECK completion: PASS
+CHECK deadline miss and carry-over: PASS
+CHECK normal jobs have zero misses: PASS
+BOUNDARY AT D: covered by the host production-C test
+CHECK miss occurs after deadline: PASS
+CHECK cumulative miss counter: PASS
+CHECK two late jobs counted once each: PASS
+W4 RUN 8: PASS
+
+W4 RUN 9/10
+TRACE: events=355 lost=0
+EVENTS: release=11 tick=82 dispatch=93 complete=8
+EVENTS: budget0=74 miss=2 refill=74
+CHECK workers: PASS
+CHECK trace integrity: PASS
+CHECK release: PASS
+CHECK budget transitions: PASS
+CHECK dispatch eligibility and CPU: PASS
+CHECK completion: PASS
+CHECK deadline miss and carry-over: PASS
+CHECK normal jobs have zero misses: PASS
+BOUNDARY AT D: covered by the host production-C test
+CHECK miss occurs after deadline: PASS
+CHECK cumulative miss counter: PASS
+CHECK two late jobs counted once each: PASS
+W4 RUN 9: PASS
+
+W4 RUN 10/10
+TRACE: events=378 lost=0
+EVENTS: release=11 tick=90 dispatch=101 complete=8
+EVENTS: budget0=77 miss=2 refill=77
+CHECK workers: PASS
+CHECK trace integrity: PASS
+CHECK release: PASS
+CHECK budget transitions: PASS
+CHECK dispatch eligibility and CPU: PASS
+CHECK completion: PASS
+CHECK deadline miss and carry-over: PASS
+CHECK normal jobs have zero misses: PASS
+BOUNDARY AT D: covered by the host production-C test
+CHECK miss occurs after deadline: PASS
+CHECK cumulative miss counter: PASS
+CHECK two late jobs counted once each: PASS
+W4 RUN 10: PASS
+CHECK restore policy: PASS
+
+W4 RESULT: 10/10 PASS
+FREE PAGES: before=32379 after=32379 [PASS]
+W4 SUITE: PASS
+$ rt_compare safe
+CAL POLICY: edf
+CAL CLOCK: uptime (guest ticks)
+CAL: blocks=4096 samples=3 total_milliticks=414000 min=135000 max=142000
+CAL ATTEMPTS: 1/3
+CAL SLOWEST: milliticks=142000 in stable window
+CALIBRATION: PASS
+CAL POLICY: rm
+CAL CLOCK: uptime (guest ticks)
+CAL: blocks=4096 samples=3 total_milliticks=410000 min=135000 max=139000
+CAL ATTEMPTS: 1/3
+CAL SLOWEST: milliticks=139000 in stable window
+CALIBRATION: PASS
+CAL SELECTED: blocks=4096 milliticks=142000
+FIXED TASK A: C=20 T=80 target=2 blocks=57
+FIXED TASK B: C=40 T=100 target=4 blocks=115
+FIXED TASK C: C=20 T=200 target=2 blocks=57
+WORKLOAD: calibrated fixed blocks; elapsed-time estimate, not a WCET guarantee
+
+SOURCE=XV6 policy=edf set=safe jobs=3 time_scale=20 input_hash=66205271
+WORKLOAD MODE: fixed-blocks
+INPUT A: C=20 T=80 blocks=57
+INPUT B: C=40 T=100 blocks=115
+INPUT C: C=20 T=200 blocks=57
+CHECK workers: PASS
+TRACE: events=186 lost=0
+CSV,seq,type,cpu,pid,job,tick,release,deadline,next_release,T,C,remaining,kr,aux,misses
+CSV,0,8,0,75,0,15362,0,0,0,0,0,0,0,0,0
+CSV,1,1,0,75,1,15362,15362,15442,15442,80,20,20,1,0,0
+CSV,2,2,0,75,1,15362,15362,15442,15442,80,20,20,0,1,0
+CSV,3,2,0,75,1,15362,15362,15442,15442,80,20,20,0,1,0
+CSV,4,2,0,75,1,15362,15362,15442,15442,80,20,20,0,1,0
+CSV,5,8,0,72,0,15362,0,0,0,0,0,0,1,0,0
+CSV,6,8,0,76,0,15362,0,0,0,0,0,0,0,0,0
+CSV,7,1,0,76,1,15362,15362,15462,15462,100,40,40,1,0,0
+CSV,8,2,0,76,1,15363,15362,15462,15462,100,40,40,0,1,0
+CSV,9,2,0,76,1,15363,15362,15462,15462,100,40,40,0,1,0
+CSV,10,2,0,76,1,15363,15362,15462,15462,100,40,40,0,1,0
+CSV,11,8,0,77,0,15363,0,0,0,0,0,0,0,0,0
+CSV,12,1,0,77,1,15363,15363,15563,15563,200,20,20,1,0,0
+CSV,13,2,0,77,1,15363,15363,15563,15563,200,20,20,0,1,0
+CSV,14,2,0,77,1,15363,15363,15563,15563,200,20,20,0,1,0
+CSV,15,2,0,77,1,15363,15363,15563,15563,200,20,20,0,1,0
+CSV,16,8,0,72,0,15363,0,0,0,0,0,0,1,0,0
+CSV,17,2,0,75,1,15363,15362,15442,15442,80,20,20,1,0,0
+CSV,18,2,0,76,1,15363,15362,15462,15462,100,40,40,1,0,0
+CSV,19,3,0,76,1,15364,15362,15462,15462,100,40,39,1,40,0
+CSV,20,2,0,77,1,15364,15363,15563,15563,200,20,20,1,0,0
+CSV,21,2,0,76,1,15364,15362,15462,15462,100,40,39,1,0,0
+CSV,22,2,0,75,1,15364,15362,15442,15442,80,20,20,0,1,0
+CSV,23,2,0,75,1,15364,15362,15442,15442,80,20,20,0,1,0
+CSV,24,3,0,75,1,15365,15362,15442,15442,80,20,19,1,20,0
+CSV,25,2,0,75,1,15365,15362,15442,15442,80,20,19,0,1,0
+CSV,26,3,0,75,1,15366,15362,15442,15442,80,20,18,1,19,0
+CSV,27,2,0,75,1,15366,15362,15442,15442,80,20,18,0,1,0
+CSV,28,5,0,75,1,15366,15362,15442,15442,80,20,0,1,0,0
+CSV,29,2,0,76,1,15366,15362,15462,15462,100,40,39,0,1,0
+CSV,30,2,0,76,1,15366,15362,15462,15462,100,40,39,0,1,0
+CSV,31,3,0,76,1,15367,15362,15462,15462,100,40,38,1,39,0
+CSV,32,2,0,76,1,15367,15362,15462,15462,100,40,38,0,1,0
+CSV,33,3,0,76,1,15368,15362,15462,15462,100,40,37,1,38,0
+CSV,34,2,0,76,1,15368,15362,15462,15462,100,40,37,0,1,0
+CSV,35,3,0,76,1,15369,15362,15462,15462,100,40,36,1,37,0
+CSV,36,2,0,76,1,15369,15362,15462,15462,100,40,36,0,1,0
+CSV,37,3,0,76,1,15370,15362,15462,15462,100,40,35,1,36,0
+CSV,38,2,0,76,1,15370,15362,15462,15462,100,40,35,0,1,0
+CSV,39,5,0,76,1,15370,15362,15462,15462,100,40,0,1,0,0
+CSV,40,2,0,77,1,15370,15363,15563,15563,200,20,20,0,1,0
+CSV,41,2,0,77,1,15370,15363,15563,15563,200,20,20,0,1,0
+CSV,42,3,0,77,1,15371,15363,15563,15563,200,20,19,1,20,0
+CSV,43,2,0,77,1,15371,15363,15563,15563,200,20,19,0,1,0
+CSV,44,3,0,77,1,15372,15363,15563,15563,200,20,18,1,19,0
+CSV,45,2,0,77,1,15372,15363,15563,15563,200,20,18,0,1,0
+CSV,46,5,0,77,1,15372,15363,15563,15563,200,20,0,1,0,0
+CSV,47,1,0,75,2,15442,15442,15522,15522,80,20,20,0,0,0
+CSV,48,2,0,75,2,15442,15442,15522,15522,80,20,20,0,1,0
+CSV,49,3,0,75,2,15443,15442,15522,15522,80,20,19,1,20,0
+CSV,50,2,0,75,2,15443,15442,15522,15522,80,20,19,0,1,0
+CSV,51,3,0,75,2,15444,15442,15522,15522,80,20,18,1,19,0
+CSV,52,2,0,75,2,15444,15442,15522,15522,80,20,18,0,1,0
+CSV,53,3,0,75,2,15445,15442,15522,15522,80,20,17,1,18,0
+CSV,54,2,0,75,2,15445,15442,15522,15522,80,20,17,0,1,0
+CSV,55,3,0,75,2,15446,15442,15522,15522,80,20,16,1,17,0
+CSV,56,2,0,75,2,15446,15442,15522,15522,80,20,16,0,1,0
+CSV,57,3,0,75,2,15447,15442,15522,15522,80,20,15,1,16,0
+CSV,58,2,0,75,2,15447,15442,15522,15522,80,20,15,0,1,0
+CSV,59,3,0,75,2,15448,15442,15522,15522,80,20,14,1,15,0
+CSV,60,2,0,75,2,15448,15442,15522,15522,80,20,14,0,1,0
+CSV,61,3,0,75,2,15449,15442,15522,15522,80,20,13,1,14,0
+CSV,62,2,0,75,2,15449,15442,15522,15522,80,20,13,0,1,0
+CSV,63,5,0,75,2,15449,15442,15522,15522,80,20,0,1,0,0
+CSV,64,1,0,76,2,15462,15462,15562,15562,100,40,40,0,0,0
+CSV,65,2,0,76,2,15462,15462,15562,15562,100,40,40,0,1,0
+CSV,66,3,0,76,2,15463,15462,15562,15562,100,40,39,1,40,0
+CSV,67,2,0,76,2,15463,15462,15562,15562,100,40,39,0,1,0
+CSV,68,3,0,76,2,15464,15462,15562,15562,100,40,38,1,39,0
+CSV,69,2,0,76,2,15464,15462,15562,15562,100,40,38,0,1,0
+CSV,70,3,0,76,2,15465,15462,15562,15562,100,40,37,1,38,0
+CSV,71,2,0,76,2,15465,15462,15562,15562,100,40,37,0,1,0
+CSV,72,3,0,76,2,15466,15462,15562,15562,100,40,36,1,37,0
+CSV,73,2,0,76,2,15466,15462,15562,15562,100,40,36,0,1,0
+CSV,74,3,0,76,2,15467,15462,15562,15562,100,40,35,1,36,0
+CSV,75,2,0,76,2,15467,15462,15562,15562,100,40,35,0,1,0
+CSV,76,3,0,76,2,15468,15462,15562,15562,100,40,34,1,35,0
+CSV,77,2,0,76,2,15468,15462,15562,15562,100,40,34,0,1,0
+CSV,78,3,0,76,2,15469,15462,15562,15562,100,40,33,1,34,0
+CSV,79,2,0,76,2,15469,15462,15562,15562,100,40,33,0,1,0
+CSV,80,3,0,76,2,15470,15462,15562,15562,100,40,32,1,33,0
+CSV,81,2,0,76,2,15470,15462,15562,15562,100,40,32,0,1,0
+CSV,82,3,0,76,2,15471,15462,15562,15562,100,40,31,1,32,0
+CSV,83,2,0,76,2,15471,15462,15562,15562,100,40,31,0,1,0
+CSV,84,3,0,76,2,15472,15462,15562,15562,100,40,30,1,31,0
+CSV,85,2,0,76,2,15472,15462,15562,15562,100,40,30,0,1,0
+CSV,86,3,0,76,2,15473,15462,15562,15562,100,40,29,1,30,0
+CSV,87,2,0,76,2,15473,15462,15562,15562,100,40,29,0,1,0
+CSV,88,3,0,76,2,15474,15462,15562,15562,100,40,28,1,29,0
+CSV,89,2,0,76,2,15474,15462,15562,15562,100,40,28,0,1,0
+CSV,90,3,0,76,2,15475,15462,15562,15562,100,40,27,1,28,0
+CSV,91,2,0,76,2,15475,15462,15562,15562,100,40,27,0,1,0
+CSV,92,3,0,76,2,15476,15462,15562,15562,100,40,26,1,27,0
+CSV,93,2,0,76,2,15476,15462,15562,15562,100,40,26,0,1,0
+CSV,94,5,0,76,2,15476,15462,15562,15562,100,40,0,1,0,0
+CSV,95,1,0,75,3,15522,15522,15602,15602,80,20,20,0,0,0
+CSV,96,2,0,75,3,15522,15522,15602,15602,80,20,20,0,1,0
+CSV,97,3,0,75,3,15523,15522,15602,15602,80,20,19,1,20,0
+CSV,98,2,0,75,3,15523,15522,15602,15602,80,20,19,0,1,0
+CSV,99,3,0,75,3,15524,15522,15602,15602,80,20,18,1,19,0
+CSV,100,2,0,75,3,15524,15522,15602,15602,80,20,18,0,1,0
+CSV,101,3,0,75,3,15525,15522,15602,15602,80,20,17,1,18,0
+CSV,102,2,0,75,3,15525,15522,15602,15602,80,20,17,0,1,0
+CSV,103,3,0,75,3,15526,15522,15602,15602,80,20,16,1,17,0
+CSV,104,2,0,75,3,15526,15522,15602,15602,80,20,16,0,1,0
+CSV,105,3,0,75,3,15527,15522,15602,15602,80,20,15,1,16,0
+CSV,106,2,0,75,3,15527,15522,15602,15602,80,20,15,0,1,0
+CSV,107,3,0,75,3,15528,15522,15602,15602,80,20,14,1,15,0
+CSV,108,2,0,75,3,15528,15522,15602,15602,80,20,14,0,1,0
+CSV,109,3,0,75,3,15529,15522,15602,15602,80,20,13,1,14,0
+CSV,110,2,0,75,3,15529,15522,15602,15602,80,20,13,0,1,0
+CSV,111,3,0,75,3,15530,15522,15602,15602,80,20,12,1,13,0
+CSV,112,2,0,75,3,15530,15522,15602,15602,80,20,12,0,1,0
+CSV,113,3,0,75,3,15531,15522,15602,15602,80,20,11,1,12,0
+CSV,114,2,0,75,3,15531,15522,15602,15602,80,20,11,0,1,0
+CSV,115,5,0,75,3,15531,15522,15602,15602,80,20,0,1,0,0
+CSV,116,1,0,76,3,15562,15562,15662,15662,100,40,40,0,0,0
+CSV,117,2,0,76,3,15562,15562,15662,15662,100,40,40,0,1,0
+CSV,118,3,0,76,3,15563,15562,15662,15662,100,40,39,1,40,0
+CSV,119,1,0,77,2,15563,15563,15763,15763,200,20,20,0,0,0
+CSV,120,2,0,76,3,15563,15562,15662,15662,100,40,39,0,1,0
+CSV,121,3,0,76,3,15564,15562,15662,15662,100,40,38,1,39,0
+CSV,122,2,0,76,3,15564,15562,15662,15662,100,40,38,0,1,0
+CSV,123,3,0,76,3,15565,15562,15662,15662,100,40,37,1,38,0
+CSV,124,2,0,76,3,15565,15562,15662,15662,100,40,37,0,1,0
+CSV,125,3,0,76,3,15566,15562,15662,15662,100,40,36,1,37,0
+CSV,126,2,0,76,3,15566,15562,15662,15662,100,40,36,0,1,0
+CSV,127,3,0,76,3,15567,15562,15662,15662,100,40,35,1,36,0
+CSV,128,2,0,76,3,15567,15562,15662,15662,100,40,35,0,1,0
+CSV,129,3,0,76,3,15568,15562,15662,15662,100,40,34,1,35,0
+CSV,130,2,0,76,3,15568,15562,15662,15662,100,40,34,0,1,0
+CSV,131,3,0,76,3,15569,15562,15662,15662,100,40,33,1,34,0
+CSV,132,2,0,76,3,15569,15562,15662,15662,100,40,33,0,1,0
+CSV,133,3,0,76,3,15570,15562,15662,15662,100,40,32,1,33,0
+CSV,134,2,0,76,3,15570,15562,15662,15662,100,40,32,0,1,0
+CSV,135,3,0,76,3,15571,15562,15662,15662,100,40,31,1,32,0
+CSV,136,2,0,76,3,15571,15562,15662,15662,100,40,31,0,1,0
+CSV,137,3,0,76,3,15572,15562,15662,15662,100,40,30,1,31,0
+CSV,138,2,0,76,3,15572,15562,15662,15662,100,40,30,0,1,0
+CSV,139,3,0,76,3,15573,15562,15662,15662,100,40,29,1,30,0
+CSV,140,2,0,76,3,15573,15562,15662,15662,100,40,29,0,1,0
+CSV,141,3,0,76,3,15574,15562,15662,15662,100,40,28,1,29,0
+CSV,142,2,0,76,3,15574,15562,15662,15662,100,40,28,0,1,0
+CSV,143,3,0,76,3,15575,15562,15662,15662,100,40,27,1,28,0
+CSV,144,2,0,76,3,15575,15562,15662,15662,100,40,27,0,1,0
+CSV,145,5,0,76,3,15575,15562,15662,15662,100,40,0,1,0,0
+CSV,146,2,0,77,2,15575,15563,15763,15763,200,20,20,0,1,0
+CSV,147,3,0,77,2,15576,15563,15763,15763,200,20,19,1,20,0
+CSV,148,2,0,77,2,15576,15563,15763,15763,200,20,19,0,1,0
+CSV,149,3,0,77,2,15577,15563,15763,15763,200,20,18,1,19,0
+CSV,150,2,0,77,2,15577,15563,15763,15763,200,20,18,0,1,0
+CSV,151,5,0,77,2,15577,15563,15763,15763,200,20,0,1,0,0
+CSV,152,1,0,75,4,15602,15602,15682,15682,80,20,20,0,0,0
+CSV,153,2,0,75,4,15602,15602,15682,15682,80,20,20,0,1,0
+CSV,154,8,0,72,0,15602,0,0,0,0,0,0,1,0,0
+CSV,155,8,0,72,0,15603,0,0,0,0,0,0,1,0,0
+CSV,156,1,0,76,4,15662,15662,15762,15762,100,40,40,0,0,0
+CSV,157,2,0,76,4,15662,15662,15762,15762,100,40,40,0,1,0
+CSV,158,8,0,72,0,15662,0,0,0,0,0,0,1,0,0
+CSV,159,8,0,72,0,15663,0,0,0,0,0,0,1,0,0
+CSV,160,1,0,77,3,15763,15763,15963,15963,200,20,20,0,0,0
+CSV,161,2,0,77,3,15763,15763,15963,15963,200,20,20,0,1,0
+CSV,162,3,0,77,3,15764,15763,15963,15963,200,20,19,1,20,0
+CSV,163,2,0,77,3,15764,15763,15963,15963,200,20,19,0,1,0
+CSV,164,3,0,77,3,15765,15763,15963,15963,200,20,18,1,19,0
+CSV,165,2,0,77,3,15765,15763,15963,15963,200,20,18,0,1,0
+CSV,166,3,0,77,3,15766,15763,15963,15963,200,20,17,1,18,0
+CSV,167,2,0,77,3,15766,15763,15963,15963,200,20,17,0,1,0
+CSV,168,3,0,77,3,15767,15763,15963,15963,200,20,16,1,17,0
+CSV,169,2,0,77,3,15767,15763,15963,15963,200,20,16,0,1,0
+CSV,170,3,0,77,3,15768,15763,15963,15963,200,20,15,1,16,0
+CSV,171,2,0,77,3,15768,15763,15963,15963,200,20,15,0,1,0
+CSV,172,3,0,77,3,15769,15763,15963,15963,200,20,14,1,15,0
+CSV,173,2,0,77,3,15769,15763,15963,15963,200,20,14,0,1,0
+CSV,174,3,0,77,3,15770,15763,15963,15963,200,20,13,1,14,0
+CSV,175,2,0,77,3,15770,15763,15963,15963,200,20,13,0,1,0
+CSV,176,5,0,77,3,15770,15763,15963,15963,200,20,0,1,0,0
+CSV,177,1,0,77,4,15963,15963,16163,16163,200,20,20,0,0,0
+CSV,178,2,0,77,4,15963,15963,16163,16163,200,20,20,0,1,0
+CSV,179,8,0,72,0,15963,0,0,0,0,0,0,1,0,0
+CSV,180,8,0,72,0,15964,0,0,0,0,0,0,1,0,0
+CSV,181,8,0,72,0,15965,0,0,0,0,0,0,1,0,0
+CSV,182,8,0,72,0,15966,0,0,0,0,0,0,1,0,0
+CSV,183,8,0,72,0,15967,0,0,0,0,0,0,1,0,0
+CSV,184,8,0,72,0,15968,0,0,0,0,0,0,1,0,0
+CSV,185,8,0,72,0,15969,0,0,0,0,0,0,1,0,0
+CHECK trace export: PASS
+TASK A: pid=75
+TASK B: pid=76
+TASK C: pid=77
+OBSERVED MISSES: 0
+CHECK no deadline miss: PASS
+WORKLOAD RESULT: PASS
+
+SOURCE=XV6 policy=rm set=safe jobs=3 time_scale=20 input_hash=66205271
+WORKLOAD MODE: fixed-blocks
+INPUT A: C=20 T=80 blocks=57
+INPUT B: C=40 T=100 blocks=115
+INPUT C: C=20 T=200 blocks=57
+CHECK workers: PASS
+TRACE: events=186 lost=0
+CSV,seq,type,cpu,pid,job,tick,release,deadline,next_release,T,C,remaining,kr,aux,misses
+CSV,0,8,0,78,0,16774,0,0,0,0,0,0,0,0,0
+CSV,1,1,0,78,1,16774,16774,16854,16854,80,20,20,1,0,0
+CSV,2,2,0,78,1,16774,16774,16854,16854,80,20,20,0,2,0
+CSV,3,2,0,78,1,16774,16774,16854,16854,80,20,20,0,2,0
+CSV,4,2,0,78,1,16774,16774,16854,16854,80,20,20,0,2,0
+CSV,5,8,0,79,0,16774,0,0,0,0,0,0,0,0,0
+CSV,6,1,0,79,1,16774,16774,16874,16874,100,40,40,1,0,0
+CSV,7,2,0,79,1,16774,16774,16874,16874,100,40,40,0,2,0
+CSV,8,2,0,79,1,16774,16774,16874,16874,100,40,40,0,2,0
+CSV,9,2,0,79,1,16774,16774,16874,16874,100,40,40,0,2,0
+CSV,10,8,0,72,0,16774,0,0,0,0,0,0,1,0,0
+CSV,11,8,0,80,0,16775,0,0,0,0,0,0,0,0,0
+CSV,12,1,0,80,1,16775,16775,16975,16975,200,20,20,1,0,0
+CSV,13,2,0,80,1,16775,16775,16975,16975,200,20,20,0,2,0
+CSV,14,2,0,80,1,16775,16775,16975,16975,200,20,20,0,2,0
+CSV,15,2,0,80,1,16775,16775,16975,16975,200,20,20,0,2,0
+CSV,16,8,0,72,0,16775,0,0,0,0,0,0,1,0,0
+CSV,17,2,0,78,1,16775,16774,16854,16854,80,20,20,1,0,0
+CSV,18,2,0,79,1,16775,16774,16874,16874,100,40,40,1,0,0
+CSV,19,2,0,80,1,16775,16775,16975,16975,200,20,20,1,0,0
+CSV,20,2,0,78,1,16775,16774,16854,16854,80,20,20,0,2,0
+CSV,21,2,0,78,1,16775,16774,16854,16854,80,20,20,0,2,0
+CSV,22,3,0,78,1,16776,16774,16854,16854,80,20,19,1,20,0
+CSV,23,2,0,78,1,16776,16774,16854,16854,80,20,19,0,2,0
+CSV,24,3,0,78,1,16777,16774,16854,16854,80,20,18,1,19,0
+CSV,25,2,0,78,1,16777,16774,16854,16854,80,20,18,0,2,0
+CSV,26,5,0,78,1,16777,16774,16854,16854,80,20,0,1,0,0
+CSV,27,2,0,79,1,16777,16774,16874,16874,100,40,40,0,2,0
+CSV,28,2,0,79,1,16777,16774,16874,16874,100,40,40,0,2,0
+CSV,29,3,0,79,1,16778,16774,16874,16874,100,40,39,1,40,0
+CSV,30,2,0,79,1,16778,16774,16874,16874,100,40,39,0,2,0
+CSV,31,3,0,79,1,16779,16774,16874,16874,100,40,38,1,39,0
+CSV,32,2,0,79,1,16779,16774,16874,16874,100,40,38,0,2,0
+CSV,33,3,0,79,1,16780,16774,16874,16874,100,40,37,1,38,0
+CSV,34,2,0,79,1,16780,16774,16874,16874,100,40,37,0,2,0
+CSV,35,3,0,79,1,16781,16774,16874,16874,100,40,36,1,37,0
+CSV,36,2,0,79,1,16781,16774,16874,16874,100,40,36,0,2,0
+CSV,37,5,0,79,1,16781,16774,16874,16874,100,40,0,1,0,0
+CSV,38,2,0,80,1,16781,16775,16975,16975,200,20,20,0,2,0
+CSV,39,2,0,80,1,16782,16775,16975,16975,200,20,20,0,2,0
+CSV,40,3,0,80,1,16783,16775,16975,16975,200,20,19,1,20,0
+CSV,41,2,0,80,1,16783,16775,16975,16975,200,20,19,0,2,0
+CSV,42,5,0,80,1,16783,16775,16975,16975,200,20,0,1,0,0
+CSV,43,1,0,78,2,16854,16854,16934,16934,80,20,20,0,0,0
+CSV,44,2,0,78,2,16854,16854,16934,16934,80,20,20,0,2,0
+CSV,45,3,0,78,2,16855,16854,16934,16934,80,20,19,1,20,0
+CSV,46,2,0,78,2,16855,16854,16934,16934,80,20,19,0,2,0
+CSV,47,3,0,78,2,16856,16854,16934,16934,80,20,18,1,19,0
+CSV,48,2,0,78,2,16856,16854,16934,16934,80,20,18,0,2,0
+CSV,49,3,0,78,2,16857,16854,16934,16934,80,20,17,1,18,0
+CSV,50,2,0,78,2,16857,16854,16934,16934,80,20,17,0,2,0
+CSV,51,3,0,78,2,16858,16854,16934,16934,80,20,16,1,17,0
+CSV,52,2,0,78,2,16858,16854,16934,16934,80,20,16,0,2,0
+CSV,53,3,0,78,2,16859,16854,16934,16934,80,20,15,1,16,0
+CSV,54,2,0,78,2,16859,16854,16934,16934,80,20,15,0,2,0
+CSV,55,3,0,78,2,16860,16854,16934,16934,80,20,14,1,15,0
+CSV,56,2,0,78,2,16860,16854,16934,16934,80,20,14,0,2,0
+CSV,57,3,0,78,2,16861,16854,16934,16934,80,20,13,1,14,0
+CSV,58,2,0,78,2,16861,16854,16934,16934,80,20,13,1,0,0
+CSV,59,5,0,78,2,16861,16854,16934,16934,80,20,0,1,0,0
+CSV,60,1,0,79,2,16874,16874,16974,16974,100,40,40,0,0,0
+CSV,61,2,0,79,2,16874,16874,16974,16974,100,40,40,0,2,0
+CSV,62,3,0,79,2,16875,16874,16974,16974,100,40,39,1,40,0
+CSV,63,2,0,79,2,16875,16874,16974,16974,100,40,39,0,2,0
+CSV,64,3,0,79,2,16876,16874,16974,16974,100,40,38,1,39,0
+CSV,65,2,0,79,2,16876,16874,16974,16974,100,40,38,0,2,0
+CSV,66,3,0,79,2,16877,16874,16974,16974,100,40,37,1,38,0
+CSV,67,2,0,79,2,16877,16874,16974,16974,100,40,37,0,2,0
+CSV,68,3,0,79,2,16878,16874,16974,16974,100,40,36,1,37,0
+CSV,69,2,0,79,2,16878,16874,16974,16974,100,40,36,0,2,0
+CSV,70,3,0,79,2,16879,16874,16974,16974,100,40,35,1,36,0
+CSV,71,2,0,79,2,16879,16874,16974,16974,100,40,35,0,2,0
+CSV,72,3,0,79,2,16880,16874,16974,16974,100,40,34,1,35,0
+CSV,73,2,0,79,2,16880,16874,16974,16974,100,40,34,0,2,0
+CSV,74,3,0,79,2,16881,16874,16974,16974,100,40,33,1,34,0
+CSV,75,2,0,79,2,16881,16874,16974,16974,100,40,33,0,2,0
+CSV,76,3,0,79,2,16882,16874,16974,16974,100,40,32,1,33,0
+CSV,77,2,0,79,2,16882,16874,16974,16974,100,40,32,0,2,0
+CSV,78,3,0,79,2,16883,16874,16974,16974,100,40,31,1,32,0
+CSV,79,2,0,79,2,16883,16874,16974,16974,100,40,31,0,2,0
+CSV,80,3,0,79,2,16884,16874,16974,16974,100,40,30,1,31,0
+CSV,81,2,0,79,2,16884,16874,16974,16974,100,40,30,0,2,0
+CSV,82,3,0,79,2,16885,16874,16974,16974,100,40,29,1,30,0
+CSV,83,2,0,79,2,16885,16874,16974,16974,100,40,29,0,2,0
+CSV,84,3,0,79,2,16886,16874,16974,16974,100,40,28,1,29,0
+CSV,85,2,0,79,2,16886,16874,16974,16974,100,40,28,0,2,0
+CSV,86,5,0,79,2,16886,16874,16974,16974,100,40,0,1,0,0
+CSV,87,1,0,78,3,16934,16934,17014,17014,80,20,20,0,0,0
+CSV,88,2,0,78,3,16934,16934,17014,17014,80,20,20,0,2,0
+CSV,89,3,0,78,3,16935,16934,17014,17014,80,20,19,1,20,0
+CSV,90,2,0,78,3,16935,16934,17014,17014,80,20,19,0,2,0
+CSV,91,3,0,78,3,16936,16934,17014,17014,80,20,18,1,19,0
+CSV,92,2,0,78,3,16936,16934,17014,17014,80,20,18,0,2,0
+CSV,93,3,0,78,3,16937,16934,17014,17014,80,20,17,1,18,0
+CSV,94,2,0,78,3,16937,16934,17014,17014,80,20,17,0,2,0
+CSV,95,3,0,78,3,16938,16934,17014,17014,80,20,16,1,17,0
+CSV,96,2,0,78,3,16938,16934,17014,17014,80,20,16,0,2,0
+CSV,97,3,0,78,3,16939,16934,17014,17014,80,20,15,1,16,0
+CSV,98,2,0,78,3,16939,16934,17014,17014,80,20,15,0,2,0
+CSV,99,3,0,78,3,16940,16934,17014,17014,80,20,14,1,15,0
+CSV,100,2,0,78,3,16940,16934,17014,17014,80,20,14,0,2,0
+CSV,101,3,0,78,3,16941,16934,17014,17014,80,20,13,1,14,0
+CSV,102,2,0,78,3,16941,16934,17014,17014,80,20,13,0,2,0
+CSV,103,3,0,78,3,16942,16934,17014,17014,80,20,12,1,13,0
+CSV,104,2,0,78,3,16942,16934,17014,17014,80,20,12,0,2,0
+CSV,105,3,0,78,3,16943,16934,17014,17014,80,20,11,1,12,0
+CSV,106,2,0,78,3,16943,16934,17014,17014,80,20,11,0,2,0
+CSV,107,5,0,78,3,16943,16934,17014,17014,80,20,0,1,0,0
+CSV,108,1,0,79,3,16974,16974,17074,17074,100,40,40,0,0,0
+CSV,109,2,0,79,3,16974,16974,17074,17074,100,40,40,0,2,0
+CSV,110,3,0,79,3,16975,16974,17074,17074,100,40,39,1,40,0
+CSV,111,1,0,80,2,16975,16975,17175,17175,200,20,20,0,0,0
+CSV,112,2,0,79,3,16975,16974,17074,17074,100,40,39,0,2,0
+CSV,113,3,0,79,3,16976,16974,17074,17074,100,40,38,1,39,0
+CSV,114,2,0,79,3,16976,16974,17074,17074,100,40,38,0,2,0
+CSV,115,3,0,79,3,16977,16974,17074,17074,100,40,37,1,38,0
+CSV,116,2,0,79,3,16977,16974,17074,17074,100,40,37,0,2,0
+CSV,117,3,0,79,3,16978,16974,17074,17074,100,40,36,1,37,0
+CSV,118,2,0,79,3,16978,16974,17074,17074,100,40,36,0,2,0
+CSV,119,3,0,79,3,16979,16974,17074,17074,100,40,35,1,36,0
+CSV,120,2,0,79,3,16979,16974,17074,17074,100,40,35,0,2,0
+CSV,121,3,0,79,3,16980,16974,17074,17074,100,40,34,1,35,0
+CSV,122,2,0,79,3,16980,16974,17074,17074,100,40,34,0,2,0
+CSV,123,3,0,79,3,16981,16974,17074,17074,100,40,33,1,34,0
+CSV,124,2,0,79,3,16981,16974,17074,17074,100,40,33,0,2,0
+CSV,125,3,0,79,3,16982,16974,17074,17074,100,40,32,1,33,0
+CSV,126,2,0,79,3,16982,16974,17074,17074,100,40,32,0,2,0
+CSV,127,3,0,79,3,16983,16974,17074,17074,100,40,31,1,32,0
+CSV,128,2,0,79,3,16983,16974,17074,17074,100,40,31,0,2,0
+CSV,129,3,0,79,3,16984,16974,17074,17074,100,40,30,1,31,0
+CSV,130,2,0,79,3,16984,16974,17074,17074,100,40,30,0,2,0
+CSV,131,3,0,79,3,16985,16974,17074,17074,100,40,29,1,30,0
+CSV,132,2,0,79,3,16985,16974,17074,17074,100,40,29,0,2,0
+CSV,133,3,0,79,3,16986,16974,17074,17074,100,40,28,1,29,0
+CSV,134,2,0,79,3,16986,16974,17074,17074,100,40,28,0,2,0
+CSV,135,3,0,79,3,16987,16974,17074,17074,100,40,27,1,28,0
+CSV,136,2,0,79,3,16987,16974,17074,17074,100,40,27,0,2,0
+CSV,137,3,0,79,3,16988,16974,17074,17074,100,40,26,1,27,0
+CSV,138,2,0,79,3,16988,16974,17074,17074,100,40,26,0,2,0
+CSV,139,3,0,79,3,16989,16974,17074,17074,100,40,25,1,26,0
+CSV,140,2,0,79,3,16989,16974,17074,17074,100,40,25,0,2,0
+CSV,141,3,0,79,3,16990,16974,17074,17074,100,40,24,1,25,0
+CSV,142,2,0,79,3,16990,16974,17074,17074,100,40,24,0,2,0
+CSV,143,3,0,79,3,16991,16974,17074,17074,100,40,23,1,24,0
+CSV,144,2,0,79,3,16991,16974,17074,17074,100,40,23,0,2,0
+CSV,145,3,0,79,3,16992,16974,17074,17074,100,40,22,1,23,0
+CSV,146,2,0,79,3,16992,16974,17074,17074,100,40,22,0,2,0
+CSV,147,5,0,79,3,16992,16974,17074,17074,100,40,0,1,0,0
+CSV,148,2,0,80,2,16992,16975,17175,17175,200,20,20,0,2,0
+CSV,149,3,0,80,2,16993,16975,17175,17175,200,20,19,1,20,0
+CSV,150,2,0,80,2,16993,16975,17175,17175,200,20,19,0,2,0
+CSV,151,3,0,80,2,16994,16975,17175,17175,200,20,18,1,19,0
+CSV,152,2,0,80,2,16994,16975,17175,17175,200,20,18,0,2,0
+CSV,153,3,0,80,2,16995,16975,17175,17175,200,20,17,1,18,0
+CSV,154,2,0,80,2,16995,16975,17175,17175,200,20,17,0,2,0
+CSV,155,3,0,80,2,16996,16975,17175,17175,200,20,16,1,17,0
+CSV,156,2,0,80,2,16996,16975,17175,17175,200,20,16,0,2,0
+CSV,157,5,0,80,2,16996,16975,17175,17175,200,20,0,1,0,0
+CSV,158,1,0,78,4,17014,17014,17094,17094,80,20,20,0,0,0
+CSV,159,2,0,78,4,17014,17014,17094,17094,80,20,20,0,2,0
+CSV,160,8,0,72,0,17014,0,0,0,0,0,0,1,0,0
+CSV,161,8,0,72,0,17015,0,0,0,0,0,0,1,0,0
+CSV,162,8,0,72,0,17016,0,0,0,0,0,0,1,0,0
+CSV,163,1,0,79,4,17074,17074,17174,17174,100,40,40,0,0,0
+CSV,164,2,0,79,4,17074,17074,17174,17174,100,40,40,0,2,0
+CSV,165,8,0,72,0,17074,0,0,0,0,0,0,1,0,0
+CSV,166,8,0,72,0,17075,0,0,0,0,0,0,1,0,0
+CSV,167,8,0,72,0,17076,0,0,0,0,0,0,1,0,0
+CSV,168,1,0,80,3,17175,17175,17375,17375,200,20,20,0,0,0
+CSV,169,2,0,80,3,17175,17175,17375,17375,200,20,20,0,2,0
+CSV,170,3,0,80,3,17176,17175,17375,17375,200,20,19,1,20,0
+CSV,171,2,0,80,3,17176,17175,17375,17375,200,20,19,0,2,0
+CSV,172,3,0,80,3,17177,17175,17375,17375,200,20,18,1,19,0
+CSV,173,2,0,80,3,17177,17175,17375,17375,200,20,18,0,2,0
+CSV,174,3,0,80,3,17178,17175,17375,17375,200,20,17,1,18,0
+CSV,175,2,0,80,3,17178,17175,17375,17375,200,20,17,0,2,0
+CSV,176,5,0,80,3,17178,17175,17375,17375,200,20,0,1,0,0
+CSV,177,1,0,80,4,17375,17375,17575,17575,200,20,20,0,0,0
+CSV,178,2,0,80,4,17375,17375,17575,17575,200,20,20,0,2,0
+CSV,179,8,0,72,0,17375,0,0,0,0,0,0,1,0,0
+CSV,180,8,0,72,0,17376,0,0,0,0,0,0,1,0,0
+CSV,181,8,0,72,0,17377,0,0,0,0,0,0,1,0,0
+CSV,182,8,0,72,0,17378,0,0,0,0,0,0,1,0,0
+CSV,183,8,0,72,0,17379,0,0,0,0,0,0,1,0,0
+CSV,184,8,0,72,0,17380,0,0,0,0,0,0,1,0,0
+CSV,185,8,0,72,0,17381,0,0,0,0,0,0,1,0,0
+CHECK trace export: PASS
+TASK A: pid=78
+TASK B: pid=79
+TASK C: pid=80
+OBSERVED MISSES: 0
+CHECK no deadline miss: PASS
+WORKLOAD RESULT: PASS
+
+CHECK restore policy: PASS
+PAIRED WORKLOAD RESULT: PASS
+TRACE VALIDATION: requires Thanh's checker
+ORDER COMPARISON: requires separate trace validation
+$ rt_compare compare
+CAL POLICY: edf
+CAL CLOCK: uptime (guest ticks)
+CAL: blocks=4096 samples=3 total_milliticks=407000 min=135000 max=136000
+CAL ATTEMPTS: 1/3
+CAL SLOWEST: milliticks=136000 in stable window
+CALIBRATION: PASS
+CAL POLICY: rm
+CAL CLOCK: uptime (guest ticks)
+CAL: blocks=4096 samples=3 total_milliticks=412000 min=136000 max=139000
+CAL ATTEMPTS: 1/3
+CAL SLOWEST: milliticks=139000 in stable window
+CALIBRATION: PASS
+CAL SELECTED: blocks=4096 milliticks=139000
+FIXED TASK A: C=18 T=120 target=1 blocks=29
+FIXED TASK B: C=24 T=180 target=2 blocks=58
+FIXED TASK C: C=216 T=330 target=30 blocks=884
+WORKLOAD: calibrated fixed blocks; elapsed-time estimate, not a WCET guarantee
+
+SOURCE=XV6 policy=edf set=compare jobs=3 time_scale=30 input_hash=59F59E9F
+WORKLOAD MODE: fixed-blocks
+INPUT A: C=18 T=120 blocks=29
+INPUT B: C=24 T=180 blocks=58
+INPUT C: C=216 T=330 blocks=884
+INITIAL DELAY C: 164 ticks from registration start
+CHECK workers: PASS
+TRACE: events=494 lost=0
+CSV,seq,type,cpu,pid,job,tick,release,deadline,next_release,T,C,remaining,kr,aux,misses
+CSV,0,8,0,81,0,19593,0,0,0,0,0,0,1,0,0
+CSV,1,8,0,84,0,19593,0,0,0,0,0,0,0,0,0
+CSV,2,1,0,84,1,19593,19593,19713,19713,120,18,18,1,0,0
+CSV,3,2,0,84,1,19593,19593,19713,19713,120,18,18,0,1,0
+CSV,4,2,0,84,1,19593,19593,19713,19713,120,18,18,0,1,0
+CSV,5,2,0,84,1,19593,19593,19713,19713,120,18,18,0,1,0
+CSV,6,8,0,85,0,19593,0,0,0,0,0,0,0,0,0
+CSV,7,1,0,85,1,19593,19593,19773,19773,180,24,24,1,0,0
+CSV,8,2,0,85,1,19593,19593,19773,19773,180,24,24,0,1,0
+CSV,9,2,0,85,1,19593,19593,19773,19773,180,24,24,0,1,0
+CSV,10,3,0,85,1,19594,19593,19773,19773,180,24,23,1,24,0
+CSV,11,2,0,85,1,19594,19593,19773,19773,180,24,23,0,1,0
+CSV,12,2,0,85,1,19594,19593,19773,19773,180,24,23,0,1,0
+CSV,13,8,0,86,0,19594,0,0,0,0,0,0,0,0,0
+CSV,14,1,0,86,1,19594,19594,19924,19924,330,216,216,1,0,0
+CSV,15,2,0,86,1,19594,19594,19924,19924,330,216,216,0,1,0
+CSV,16,2,0,86,1,19594,19594,19924,19924,330,216,216,0,1,0
+CSV,17,2,0,86,1,19594,19594,19924,19924,330,216,216,0,1,0
+CSV,18,8,0,81,0,19594,0,0,0,0,0,0,1,0,0
+CSV,19,2,0,84,1,19594,19593,19713,19713,120,18,18,1,0,0
+CSV,20,2,0,85,1,19594,19593,19773,19773,180,24,23,1,0,0
+CSV,21,3,0,85,1,19595,19593,19773,19773,180,24,22,1,23,0
+CSV,22,2,0,86,1,19595,19594,19924,19924,330,216,216,1,0,0
+CSV,23,2,0,85,1,19595,19593,19773,19773,180,24,22,1,0,0
+CSV,24,2,0,84,1,19595,19593,19713,19713,120,18,18,0,1,0
+CSV,25,2,0,84,1,19595,19593,19713,19713,120,18,18,0,1,0
+CSV,26,3,0,84,1,19596,19593,19713,19713,120,18,17,1,18,0
+CSV,27,2,0,84,1,19596,19593,19713,19713,120,18,17,0,1,0
+CSV,28,5,0,84,1,19596,19593,19713,19713,120,18,0,1,0,0
+CSV,29,2,0,85,1,19596,19593,19773,19773,180,24,22,0,1,0
+CSV,30,2,0,85,1,19596,19593,19773,19773,180,24,22,0,1,0
+CSV,31,3,0,85,1,19597,19593,19773,19773,180,24,21,1,22,0
+CSV,32,2,0,85,1,19597,19593,19773,19773,180,24,21,0,1,0
+CSV,33,3,0,85,1,19598,19593,19773,19773,180,24,20,1,21,0
+CSV,34,2,0,85,1,19598,19593,19773,19773,180,24,20,0,1,0
+CSV,35,5,0,85,1,19598,19593,19773,19773,180,24,0,1,0,0
+CSV,36,2,0,86,1,19598,19594,19924,19924,330,216,216,0,1,0
+CSV,37,2,0,86,1,19598,19594,19924,19924,330,216,216,0,1,0
+CSV,38,2,0,86,1,19598,19594,19924,19924,330,216,216,0,1,0
+CSV,39,2,0,86,1,19599,19594,19924,19924,330,216,216,1,0,0
+CSV,40,2,0,86,1,19600,19594,19924,19924,330,216,216,1,0,0
+CSV,41,2,0,86,1,19601,19594,19924,19924,330,216,216,1,0,0
+CSV,42,2,0,86,1,19602,19594,19924,19924,330,216,216,1,0,0
+CSV,43,2,0,86,1,19603,19594,19924,19924,330,216,216,1,0,0
+CSV,44,2,0,86,1,19604,19594,19924,19924,330,216,216,1,0,0
+CSV,45,2,0,86,1,19605,19594,19924,19924,330,216,216,1,0,0
+CSV,46,2,0,86,1,19606,19594,19924,19924,330,216,216,1,0,0
+CSV,47,2,0,86,1,19607,19594,19924,19924,330,216,216,1,0,0
+CSV,48,2,0,86,1,19608,19594,19924,19924,330,216,216,1,0,0
+CSV,49,2,0,86,1,19609,19594,19924,19924,330,216,216,1,0,0
+CSV,50,2,0,86,1,19610,19594,19924,19924,330,216,216,1,0,0
+CSV,51,2,0,86,1,19611,19594,19924,19924,330,216,216,1,0,0
+CSV,52,2,0,86,1,19612,19594,19924,19924,330,216,216,1,0,0
+CSV,53,2,0,86,1,19613,19594,19924,19924,330,216,216,1,0,0
+CSV,54,2,0,86,1,19614,19594,19924,19924,330,216,216,1,0,0
+CSV,55,2,0,86,1,19615,19594,19924,19924,330,216,216,1,0,0
+CSV,56,2,0,86,1,19616,19594,19924,19924,330,216,216,1,0,0
+CSV,57,2,0,86,1,19617,19594,19924,19924,330,216,216,1,0,0
+CSV,58,2,0,86,1,19618,19594,19924,19924,330,216,216,1,0,0
+CSV,59,2,0,86,1,19619,19594,19924,19924,330,216,216,1,0,0
+CSV,60,2,0,86,1,19620,19594,19924,19924,330,216,216,1,0,0
+CSV,61,2,0,86,1,19621,19594,19924,19924,330,216,216,1,0,0
+CSV,62,2,0,86,1,19622,19594,19924,19924,330,216,216,1,0,0
+CSV,63,2,0,86,1,19623,19594,19924,19924,330,216,216,1,0,0
+CSV,64,2,0,86,1,19624,19594,19924,19924,330,216,216,1,0,0
+CSV,65,2,0,86,1,19625,19594,19924,19924,330,216,216,1,0,0
+CSV,66,2,0,86,1,19626,19594,19924,19924,330,216,216,1,0,0
+CSV,67,2,0,86,1,19627,19594,19924,19924,330,216,216,1,0,0
+CSV,68,2,0,86,1,19628,19594,19924,19924,330,216,216,1,0,0
+CSV,69,2,0,86,1,19629,19594,19924,19924,330,216,216,1,0,0
+CSV,70,2,0,86,1,19630,19594,19924,19924,330,216,216,1,0,0
+CSV,71,2,0,86,1,19631,19594,19924,19924,330,216,216,1,0,0
+CSV,72,2,0,86,1,19632,19594,19924,19924,330,216,216,1,0,0
+CSV,73,2,0,86,1,19633,19594,19924,19924,330,216,216,1,0,0
+CSV,74,2,0,86,1,19634,19594,19924,19924,330,216,216,1,0,0
+CSV,75,2,0,86,1,19635,19594,19924,19924,330,216,216,1,0,0
+CSV,76,2,0,86,1,19636,19594,19924,19924,330,216,216,1,0,0
+CSV,77,2,0,86,1,19637,19594,19924,19924,330,216,216,1,0,0
+CSV,78,2,0,86,1,19638,19594,19924,19924,330,216,216,1,0,0
+CSV,79,2,0,86,1,19639,19594,19924,19924,330,216,216,1,0,0
+CSV,80,2,0,86,1,19640,19594,19924,19924,330,216,216,1,0,0
+CSV,81,2,0,86,1,19641,19594,19924,19924,330,216,216,1,0,0
+CSV,82,2,0,86,1,19642,19594,19924,19924,330,216,216,1,0,0
+CSV,83,2,0,86,1,19643,19594,19924,19924,330,216,216,1,0,0
+CSV,84,2,0,86,1,19644,19594,19924,19924,330,216,216,1,0,0
+CSV,85,2,0,86,1,19645,19594,19924,19924,330,216,216,1,0,0
+CSV,86,2,0,86,1,19646,19594,19924,19924,330,216,216,1,0,0
+CSV,87,2,0,86,1,19647,19594,19924,19924,330,216,216,1,0,0
+CSV,88,2,0,86,1,19648,19594,19924,19924,330,216,216,1,0,0
+CSV,89,2,0,86,1,19649,19594,19924,19924,330,216,216,1,0,0
+CSV,90,2,0,86,1,19650,19594,19924,19924,330,216,216,1,0,0
+CSV,91,2,0,86,1,19651,19594,19924,19924,330,216,216,1,0,0
+CSV,92,2,0,86,1,19652,19594,19924,19924,330,216,216,1,0,0
+CSV,93,2,0,86,1,19653,19594,19924,19924,330,216,216,1,0,0
+CSV,94,2,0,86,1,19654,19594,19924,19924,330,216,216,1,0,0
+CSV,95,2,0,86,1,19655,19594,19924,19924,330,216,216,1,0,0
+CSV,96,2,0,86,1,19656,19594,19924,19924,330,216,216,1,0,0
+CSV,97,2,0,86,1,19657,19594,19924,19924,330,216,216,1,0,0
+CSV,98,2,0,86,1,19658,19594,19924,19924,330,216,216,1,0,0
+CSV,99,2,0,86,1,19659,19594,19924,19924,330,216,216,1,0,0
+CSV,100,2,0,86,1,19660,19594,19924,19924,330,216,216,1,0,0
+CSV,101,2,0,86,1,19661,19594,19924,19924,330,216,216,1,0,0
+CSV,102,2,0,86,1,19662,19594,19924,19924,330,216,216,1,0,0
+CSV,103,2,0,86,1,19663,19594,19924,19924,330,216,216,1,0,0
+CSV,104,2,0,86,1,19664,19594,19924,19924,330,216,216,1,0,0
+CSV,105,2,0,86,1,19665,19594,19924,19924,330,216,216,1,0,0
+CSV,106,2,0,86,1,19666,19594,19924,19924,330,216,216,1,0,0
+CSV,107,2,0,86,1,19667,19594,19924,19924,330,216,216,1,0,0
+CSV,108,2,0,86,1,19668,19594,19924,19924,330,216,216,1,0,0
+CSV,109,2,0,86,1,19669,19594,19924,19924,330,216,216,1,0,0
+CSV,110,2,0,86,1,19670,19594,19924,19924,330,216,216,1,0,0
+CSV,111,2,0,86,1,19671,19594,19924,19924,330,216,216,1,0,0
+CSV,112,2,0,86,1,19672,19594,19924,19924,330,216,216,1,0,0
+CSV,113,2,0,86,1,19673,19594,19924,19924,330,216,216,1,0,0
+CSV,114,2,0,86,1,19674,19594,19924,19924,330,216,216,1,0,0
+CSV,115,2,0,86,1,19675,19594,19924,19924,330,216,216,1,0,0
+CSV,116,2,0,86,1,19676,19594,19924,19924,330,216,216,1,0,0
+CSV,117,2,0,86,1,19677,19594,19924,19924,330,216,216,1,0,0
+CSV,118,2,0,86,1,19678,19594,19924,19924,330,216,216,1,0,0
+CSV,119,2,0,86,1,19679,19594,19924,19924,330,216,216,1,0,0
+CSV,120,2,0,86,1,19680,19594,19924,19924,330,216,216,1,0,0
+CSV,121,2,0,86,1,19681,19594,19924,19924,330,216,216,1,0,0
+CSV,122,2,0,86,1,19682,19594,19924,19924,330,216,216,1,0,0
+CSV,123,2,0,86,1,19683,19594,19924,19924,330,216,216,1,0,0
+CSV,124,2,0,86,1,19684,19594,19924,19924,330,216,216,1,0,0
+CSV,125,2,0,86,1,19685,19594,19924,19924,330,216,216,1,0,0
+CSV,126,2,0,86,1,19686,19594,19924,19924,330,216,216,1,0,0
+CSV,127,2,0,86,1,19687,19594,19924,19924,330,216,216,1,0,0
+CSV,128,2,0,86,1,19688,19594,19924,19924,330,216,216,1,0,0
+CSV,129,2,0,86,1,19689,19594,19924,19924,330,216,216,1,0,0
+CSV,130,2,0,86,1,19690,19594,19924,19924,330,216,216,1,0,0
+CSV,131,2,0,86,1,19691,19594,19924,19924,330,216,216,1,0,0
+CSV,132,2,0,86,1,19692,19594,19924,19924,330,216,216,1,0,0
+CSV,133,2,0,86,1,19693,19594,19924,19924,330,216,216,1,0,0
+CSV,134,2,0,86,1,19694,19594,19924,19924,330,216,216,1,0,0
+CSV,135,2,0,86,1,19695,19594,19924,19924,330,216,216,1,0,0
+CSV,136,2,0,86,1,19696,19594,19924,19924,330,216,216,1,0,0
+CSV,137,2,0,86,1,19697,19594,19924,19924,330,216,216,1,0,0
+CSV,138,2,0,86,1,19698,19594,19924,19924,330,216,216,1,0,0
+CSV,139,2,0,86,1,19699,19594,19924,19924,330,216,216,1,0,0
+CSV,140,2,0,86,1,19700,19594,19924,19924,330,216,216,1,0,0
+CSV,141,2,0,86,1,19701,19594,19924,19924,330,216,216,1,0,0
+CSV,142,2,0,86,1,19702,19594,19924,19924,330,216,216,1,0,0
+CSV,143,2,0,86,1,19703,19594,19924,19924,330,216,216,1,0,0
+CSV,144,2,0,86,1,19704,19594,19924,19924,330,216,216,1,0,0
+CSV,145,2,0,86,1,19705,19594,19924,19924,330,216,216,1,0,0
+CSV,146,2,0,86,1,19706,19594,19924,19924,330,216,216,1,0,0
+CSV,147,2,0,86,1,19707,19594,19924,19924,330,216,216,1,0,0
+CSV,148,2,0,86,1,19708,19594,19924,19924,330,216,216,1,0,0
+CSV,149,2,0,86,1,19709,19594,19924,19924,330,216,216,1,0,0
+CSV,150,2,0,86,1,19710,19594,19924,19924,330,216,216,1,0,0
+CSV,151,2,0,86,1,19711,19594,19924,19924,330,216,216,1,0,0
+CSV,152,2,0,86,1,19712,19594,19924,19924,330,216,216,1,0,0
+CSV,153,1,0,84,2,19713,19713,19833,19833,120,18,18,0,0,0
+CSV,154,2,0,86,1,19713,19594,19924,19924,330,216,216,1,0,0
+CSV,155,2,0,84,2,19713,19713,19833,19833,120,18,18,0,1,0
+CSV,156,3,0,84,2,19714,19713,19833,19833,120,18,17,1,18,0
+CSV,157,2,0,86,1,19714,19594,19924,19924,330,216,216,1,0,0
+CSV,158,2,0,84,2,19714,19713,19833,19833,120,18,17,0,1,0
+CSV,159,3,0,84,2,19715,19713,19833,19833,120,18,16,1,17,0
+CSV,160,2,0,86,1,19715,19594,19924,19924,330,216,216,1,0,0
+CSV,161,2,0,84,2,19715,19713,19833,19833,120,18,16,0,1,0
+CSV,162,5,0,84,2,19715,19713,19833,19833,120,18,0,1,0,0
+CSV,163,2,0,86,1,19716,19594,19924,19924,330,216,216,1,0,0
+CSV,164,2,0,86,1,19717,19594,19924,19924,330,216,216,1,0,0
+CSV,165,2,0,86,1,19718,19594,19924,19924,330,216,216,1,0,0
+CSV,166,2,0,86,1,19719,19594,19924,19924,330,216,216,1,0,0
+CSV,167,2,0,86,1,19720,19594,19924,19924,330,216,216,1,0,0
+CSV,168,2,0,86,1,19721,19594,19924,19924,330,216,216,1,0,0
+CSV,169,2,0,86,1,19722,19594,19924,19924,330,216,216,1,0,0
+CSV,170,2,0,86,1,19723,19594,19924,19924,330,216,216,1,0,0
+CSV,171,2,0,86,1,19724,19594,19924,19924,330,216,216,1,0,0
+CSV,172,2,0,86,1,19725,19594,19924,19924,330,216,216,1,0,0
+CSV,173,2,0,86,1,19726,19594,19924,19924,330,216,216,1,0,0
+CSV,174,2,0,86,1,19727,19594,19924,19924,330,216,216,1,0,0
+CSV,175,2,0,86,1,19728,19594,19924,19924,330,216,216,1,0,0
+CSV,176,2,0,86,1,19729,19594,19924,19924,330,216,216,1,0,0
+CSV,177,2,0,86,1,19730,19594,19924,19924,330,216,216,1,0,0
+CSV,178,2,0,86,1,19731,19594,19924,19924,330,216,216,1,0,0
+CSV,179,2,0,86,1,19732,19594,19924,19924,330,216,216,1,0,0
+CSV,180,2,0,86,1,19733,19594,19924,19924,330,216,216,1,0,0
+CSV,181,2,0,86,1,19734,19594,19924,19924,330,216,216,1,0,0
+CSV,182,2,0,86,1,19735,19594,19924,19924,330,216,216,1,0,0
+CSV,183,2,0,86,1,19736,19594,19924,19924,330,216,216,1,0,0
+CSV,184,2,0,86,1,19737,19594,19924,19924,330,216,216,1,0,0
+CSV,185,2,0,86,1,19738,19594,19924,19924,330,216,216,1,0,0
+CSV,186,2,0,86,1,19739,19594,19924,19924,330,216,216,1,0,0
+CSV,187,2,0,86,1,19740,19594,19924,19924,330,216,216,1,0,0
+CSV,188,2,0,86,1,19741,19594,19924,19924,330,216,216,1,0,0
+CSV,189,2,0,86,1,19742,19594,19924,19924,330,216,216,1,0,0
+CSV,190,2,0,86,1,19743,19594,19924,19924,330,216,216,1,0,0
+CSV,191,2,0,86,1,19744,19594,19924,19924,330,216,216,1,0,0
+CSV,192,2,0,86,1,19745,19594,19924,19924,330,216,216,1,0,0
+CSV,193,2,0,86,1,19746,19594,19924,19924,330,216,216,1,0,0
+CSV,194,2,0,86,1,19747,19594,19924,19924,330,216,216,1,0,0
+CSV,195,2,0,86,1,19748,19594,19924,19924,330,216,216,1,0,0
+CSV,196,2,0,86,1,19749,19594,19924,19924,330,216,216,1,0,0
+CSV,197,2,0,86,1,19750,19594,19924,19924,330,216,216,1,0,0
+CSV,198,2,0,86,1,19751,19594,19924,19924,330,216,216,1,0,0
+CSV,199,2,0,86,1,19752,19594,19924,19924,330,216,216,1,0,0
+CSV,200,2,0,86,1,19753,19594,19924,19924,330,216,216,1,0,0
+CSV,201,2,0,86,1,19754,19594,19924,19924,330,216,216,1,0,0
+CSV,202,2,0,86,1,19755,19594,19924,19924,330,216,216,1,0,0
+CSV,203,2,0,86,1,19756,19594,19924,19924,330,216,216,1,0,0
+CSV,204,2,0,86,1,19757,19594,19924,19924,330,216,216,1,0,0
+CSV,205,2,0,86,1,19758,19594,19924,19924,330,216,216,1,0,0
+CSV,206,2,0,86,1,19758,19594,19924,19924,330,216,216,0,1,0
+CSV,207,3,0,86,1,19759,19594,19924,19924,330,216,215,1,216,0
+CSV,208,2,0,86,1,19759,19594,19924,19924,330,216,215,0,1,0
+CSV,209,3,0,86,1,19760,19594,19924,19924,330,216,214,1,215,0
+CSV,210,2,0,86,1,19760,19594,19924,19924,330,216,214,0,1,0
+CSV,211,3,0,86,1,19761,19594,19924,19924,330,216,213,1,214,0
+CSV,212,2,0,86,1,19761,19594,19924,19924,330,216,213,0,1,0
+CSV,213,3,0,86,1,19762,19594,19924,19924,330,216,212,1,213,0
+CSV,214,2,0,86,1,19762,19594,19924,19924,330,216,212,0,1,0
+CSV,215,3,0,86,1,19763,19594,19924,19924,330,216,211,1,212,0
+CSV,216,2,0,86,1,19763,19594,19924,19924,330,216,211,0,1,0
+CSV,217,3,0,86,1,19764,19594,19924,19924,330,216,210,1,211,0
+CSV,218,2,0,86,1,19764,19594,19924,19924,330,216,210,0,1,0
+CSV,219,3,0,86,1,19765,19594,19924,19924,330,216,209,1,210,0
+CSV,220,2,0,86,1,19765,19594,19924,19924,330,216,209,0,1,0
+CSV,221,3,0,86,1,19766,19594,19924,19924,330,216,208,1,209,0
+CSV,222,2,0,86,1,19766,19594,19924,19924,330,216,208,0,1,0
+CSV,223,3,0,86,1,19767,19594,19924,19924,330,216,207,1,208,0
+CSV,224,2,0,86,1,19767,19594,19924,19924,330,216,207,0,1,0
+CSV,225,3,0,86,1,19768,19594,19924,19924,330,216,206,1,207,0
+CSV,226,2,0,86,1,19768,19594,19924,19924,330,216,206,0,1,0
+CSV,227,3,0,86,1,19769,19594,19924,19924,330,216,205,1,206,0
+CSV,228,2,0,86,1,19769,19594,19924,19924,330,216,205,0,1,0
+CSV,229,3,0,86,1,19770,19594,19924,19924,330,216,204,1,205,0
+CSV,230,2,0,86,1,19770,19594,19924,19924,330,216,204,0,1,0
+CSV,231,3,0,86,1,19771,19594,19924,19924,330,216,203,1,204,0
+CSV,232,2,0,86,1,19771,19594,19924,19924,330,216,203,0,1,0
+CSV,233,3,0,86,1,19772,19594,19924,19924,330,216,202,1,203,0
+CSV,234,2,0,86,1,19772,19594,19924,19924,330,216,202,0,1,0
+CSV,235,3,0,86,1,19773,19594,19924,19924,330,216,201,1,202,0
+CSV,236,1,0,85,2,19773,19773,19953,19953,180,24,24,0,0,0
+CSV,237,2,0,86,1,19773,19594,19924,19924,330,216,201,0,1,0
+CSV,238,3,0,86,1,19774,19594,19924,19924,330,216,200,1,201,0
+CSV,239,2,0,86,1,19774,19594,19924,19924,330,216,200,0,1,0
+CSV,240,3,0,86,1,19775,19594,19924,19924,330,216,199,1,200,0
+CSV,241,2,0,86,1,19775,19594,19924,19924,330,216,199,0,1,0
+CSV,242,3,0,86,1,19776,19594,19924,19924,330,216,198,1,199,0
+CSV,243,2,0,86,1,19776,19594,19924,19924,330,216,198,0,1,0
+CSV,244,3,0,86,1,19777,19594,19924,19924,330,216,197,1,198,0
+CSV,245,2,0,86,1,19777,19594,19924,19924,330,216,197,0,1,0
+CSV,246,3,0,86,1,19778,19594,19924,19924,330,216,196,1,197,0
+CSV,247,2,0,86,1,19778,19594,19924,19924,330,216,196,0,1,0
+CSV,248,3,0,86,1,19779,19594,19924,19924,330,216,195,1,196,0
+CSV,249,2,0,86,1,19779,19594,19924,19924,330,216,195,0,1,0
+CSV,250,3,0,86,1,19780,19594,19924,19924,330,216,194,1,195,0
+CSV,251,2,0,86,1,19780,19594,19924,19924,330,216,194,0,1,0
+CSV,252,3,0,86,1,19781,19594,19924,19924,330,216,193,1,194,0
+CSV,253,2,0,86,1,19781,19594,19924,19924,330,216,193,0,1,0
+CSV,254,3,0,86,1,19782,19594,19924,19924,330,216,192,1,193,0
+CSV,255,2,0,86,1,19782,19594,19924,19924,330,216,192,0,1,0
+CSV,256,3,0,86,1,19783,19594,19924,19924,330,216,191,1,192,0
+CSV,257,2,0,86,1,19783,19594,19924,19924,330,216,191,0,1,0
+CSV,258,3,0,86,1,19784,19594,19924,19924,330,216,190,1,191,0
+CSV,259,2,0,86,1,19784,19594,19924,19924,330,216,190,0,1,0
+CSV,260,3,0,86,1,19785,19594,19924,19924,330,216,189,1,190,0
+CSV,261,2,0,86,1,19785,19594,19924,19924,330,216,189,0,1,0
+CSV,262,3,0,86,1,19786,19594,19924,19924,330,216,188,1,189,0
+CSV,263,2,0,86,1,19786,19594,19924,19924,330,216,188,0,1,0
+CSV,264,3,0,86,1,19787,19594,19924,19924,330,216,187,1,188,0
+CSV,265,2,0,86,1,19787,19594,19924,19924,330,216,187,0,1,0
+CSV,266,3,0,86,1,19788,19594,19924,19924,330,216,186,1,187,0
+CSV,267,2,0,86,1,19788,19594,19924,19924,330,216,186,0,1,0
+CSV,268,3,0,86,1,19789,19594,19924,19924,330,216,185,1,186,0
+CSV,269,2,0,86,1,19789,19594,19924,19924,330,216,185,0,1,0
+CSV,270,3,0,86,1,19790,19594,19924,19924,330,216,184,1,185,0
+CSV,271,2,0,86,1,19790,19594,19924,19924,330,216,184,0,1,0
+CSV,272,3,0,86,1,19791,19594,19924,19924,330,216,183,1,184,0
+CSV,273,2,0,86,1,19791,19594,19924,19924,330,216,183,0,1,0
+CSV,274,3,0,86,1,19792,19594,19924,19924,330,216,182,1,183,0
+CSV,275,2,0,86,1,19792,19594,19924,19924,330,216,182,0,1,0
+CSV,276,3,0,86,1,19793,19594,19924,19924,330,216,181,1,182,0
+CSV,277,2,0,86,1,19793,19594,19924,19924,330,216,181,0,1,0
+CSV,278,3,0,86,1,19794,19594,19924,19924,330,216,180,1,181,0
+CSV,279,2,0,86,1,19794,19594,19924,19924,330,216,180,0,1,0
+CSV,280,5,0,86,1,19794,19594,19924,19924,330,216,0,1,0,0
+CSV,281,2,0,85,2,19794,19773,19953,19953,180,24,24,0,1,0
+CSV,282,3,0,85,2,19795,19773,19953,19953,180,24,23,1,24,0
+CSV,283,2,0,85,2,19795,19773,19953,19953,180,24,23,0,1,0
+CSV,284,3,0,85,2,19796,19773,19953,19953,180,24,22,1,23,0
+CSV,285,2,0,85,2,19796,19773,19953,19953,180,24,22,0,1,0
+CSV,286,5,0,85,2,19796,19773,19953,19953,180,24,0,1,0,0
+CSV,287,1,0,84,3,19833,19833,19953,19953,120,18,18,0,0,0
+CSV,288,2,0,84,3,19833,19833,19953,19953,120,18,18,0,1,0
+CSV,289,3,0,84,3,19834,19833,19953,19953,120,18,17,1,18,0
+CSV,290,2,0,84,3,19834,19833,19953,19953,120,18,17,0,1,0
+CSV,291,3,0,84,3,19835,19833,19953,19953,120,18,16,1,17,0
+CSV,292,2,0,84,3,19835,19833,19953,19953,120,18,16,0,1,0
+CSV,293,3,0,84,3,19836,19833,19953,19953,120,18,15,1,16,0
+CSV,294,2,0,84,3,19836,19833,19953,19953,120,18,15,0,1,0
+CSV,295,5,0,84,3,19836,19833,19953,19953,120,18,0,1,0,0
+CSV,296,1,0,86,2,19924,19924,20254,20254,330,216,216,0,0,0
+CSV,297,2,0,86,2,19924,19924,20254,20254,330,216,216,0,1,0
+CSV,298,3,0,86,2,19925,19924,20254,20254,330,216,215,1,216,0
+CSV,299,2,0,86,2,19925,19924,20254,20254,330,216,215,0,1,0
+CSV,300,3,0,86,2,19926,19924,20254,20254,330,216,214,1,215,0
+CSV,301,2,0,86,2,19926,19924,20254,20254,330,216,214,0,1,0
+CSV,302,3,0,86,2,19927,19924,20254,20254,330,216,213,1,214,0
+CSV,303,2,0,86,2,19927,19924,20254,20254,330,216,213,0,1,0
+CSV,304,3,0,86,2,19928,19924,20254,20254,330,216,212,1,213,0
+CSV,305,2,0,86,2,19928,19924,20254,20254,330,216,212,0,1,0
+CSV,306,3,0,86,2,19929,19924,20254,20254,330,216,211,1,212,0
+CSV,307,2,0,86,2,19929,19924,20254,20254,330,216,211,0,1,0
+CSV,308,3,0,86,2,19930,19924,20254,20254,330,216,210,1,211,0
+CSV,309,2,0,86,2,19930,19924,20254,20254,330,216,210,0,1,0
+CSV,310,3,0,86,2,19931,19924,20254,20254,330,216,209,1,210,0
+CSV,311,2,0,86,2,19931,19924,20254,20254,330,216,209,0,1,0
+CSV,312,3,0,86,2,19932,19924,20254,20254,330,216,208,1,209,0
+CSV,313,2,0,86,2,19932,19924,20254,20254,330,216,208,0,1,0
+CSV,314,3,0,86,2,19933,19924,20254,20254,330,216,207,1,208,0
+CSV,315,2,0,86,2,19933,19924,20254,20254,330,216,207,0,1,0
+CSV,316,3,0,86,2,19934,19924,20254,20254,330,216,206,1,207,0
+CSV,317,2,0,86,2,19934,19924,20254,20254,330,216,206,0,1,0
+CSV,318,3,0,86,2,19935,19924,20254,20254,330,216,205,1,206,0
+CSV,319,2,0,86,2,19935,19924,20254,20254,330,216,205,0,1,0
+CSV,320,3,0,86,2,19936,19924,20254,20254,330,216,204,1,205,0
+CSV,321,2,0,86,2,19936,19924,20254,20254,330,216,204,0,1,0
+CSV,322,3,0,86,2,19937,19924,20254,20254,330,216,203,1,204,0
+CSV,323,2,0,86,2,19937,19924,20254,20254,330,216,203,0,1,0
+CSV,324,3,0,86,2,19938,19924,20254,20254,330,216,202,1,203,0
+CSV,325,2,0,86,2,19938,19924,20254,20254,330,216,202,0,1,0
+CSV,326,3,0,86,2,19939,19924,20254,20254,330,216,201,1,202,0
+CSV,327,2,0,86,2,19939,19924,20254,20254,330,216,201,0,1,0
+CSV,328,3,0,86,2,19940,19924,20254,20254,330,216,200,1,201,0
+CSV,329,2,0,86,2,19940,19924,20254,20254,330,216,200,0,1,0
+CSV,330,3,0,86,2,19941,19924,20254,20254,330,216,199,1,200,0
+CSV,331,2,0,86,2,19941,19924,20254,20254,330,216,199,0,1,0
+CSV,332,3,0,86,2,19942,19924,20254,20254,330,216,198,1,199,0
+CSV,333,2,0,86,2,19942,19924,20254,20254,330,216,198,0,1,0
+CSV,334,3,0,86,2,19943,19924,20254,20254,330,216,197,1,198,0
+CSV,335,2,0,86,2,19943,19924,20254,20254,330,216,197,0,1,0
+CSV,336,3,0,86,2,19944,19924,20254,20254,330,216,196,1,197,0
+CSV,337,2,0,86,2,19944,19924,20254,20254,330,216,196,0,1,0
+CSV,338,3,0,86,2,19945,19924,20254,20254,330,216,195,1,196,0
+CSV,339,2,0,86,2,19945,19924,20254,20254,330,216,195,0,1,0
+CSV,340,3,0,86,2,19946,19924,20254,20254,330,216,194,1,195,0
+CSV,341,2,0,86,2,19946,19924,20254,20254,330,216,194,0,1,0
+CSV,342,3,0,86,2,19947,19924,20254,20254,330,216,193,1,194,0
+CSV,343,2,0,86,2,19947,19924,20254,20254,330,216,193,0,1,0
+CSV,344,3,0,86,2,19948,19924,20254,20254,330,216,192,1,193,0
+CSV,345,2,0,86,2,19948,19924,20254,20254,330,216,192,0,1,0
+CSV,346,3,0,86,2,19949,19924,20254,20254,330,216,191,1,192,0
+CSV,347,2,0,86,2,19949,19924,20254,20254,330,216,191,0,1,0
+CSV,348,3,0,86,2,19950,19924,20254,20254,330,216,190,1,191,0
+CSV,349,2,0,86,2,19950,19924,20254,20254,330,216,190,0,1,0
+CSV,350,3,0,86,2,19951,19924,20254,20254,330,216,189,1,190,0
+CSV,351,2,0,86,2,19951,19924,20254,20254,330,216,189,0,1,0
+CSV,352,3,0,86,2,19952,19924,20254,20254,330,216,188,1,189,0
+CSV,353,2,0,86,2,19952,19924,20254,20254,330,216,188,0,1,0
+CSV,354,3,0,86,2,19953,19924,20254,20254,330,216,187,1,188,0
+CSV,355,1,0,84,4,19953,19953,20073,20073,120,18,18,0,0,0
+CSV,356,1,0,85,3,19953,19953,20133,20133,180,24,24,0,0,0
+CSV,357,2,0,84,4,19953,19953,20073,20073,120,18,18,0,1,0
+CSV,358,2,0,85,3,19953,19953,20133,20133,180,24,24,0,1,0
+CSV,359,3,0,85,3,19954,19953,20133,20133,180,24,23,1,24,0
+CSV,360,2,0,85,3,19954,19953,20133,20133,180,24,23,0,1,0
+CSV,361,3,0,85,3,19955,19953,20133,20133,180,24,22,1,23,0
+CSV,362,2,0,85,3,19955,19953,20133,20133,180,24,22,0,1,0
+CSV,363,5,0,85,3,19955,19953,20133,20133,180,24,0,1,0,0
+CSV,364,2,0,86,2,19955,19924,20254,20254,330,216,187,0,1,0
+CSV,365,3,0,86,2,19956,19924,20254,20254,330,216,186,1,187,0
+CSV,366,2,0,86,2,19956,19924,20254,20254,330,216,186,0,1,0
+CSV,367,3,0,86,2,19957,19924,20254,20254,330,216,185,1,186,0
+CSV,368,2,0,86,2,19957,19924,20254,20254,330,216,185,0,1,0
+CSV,369,3,0,86,2,19958,19924,20254,20254,330,216,184,1,185,0
+CSV,370,2,0,86,2,19958,19924,20254,20254,330,216,184,0,1,0
+CSV,371,3,0,86,2,19959,19924,20254,20254,330,216,183,1,184,0
+CSV,372,2,0,86,2,19959,19924,20254,20254,330,216,183,0,1,0
+CSV,373,3,0,86,2,19960,19924,20254,20254,330,216,182,1,183,0
+CSV,374,2,0,86,2,19960,19924,20254,20254,330,216,182,0,1,0
+CSV,375,3,0,86,2,19961,19924,20254,20254,330,216,181,1,182,0
+CSV,376,2,0,86,2,19961,19924,20254,20254,330,216,181,0,1,0
+CSV,377,3,0,86,2,19962,19924,20254,20254,330,216,180,1,181,0
+CSV,378,2,0,86,2,19962,19924,20254,20254,330,216,180,0,1,0
+CSV,379,3,0,86,2,19963,19924,20254,20254,330,216,179,1,180,0
+CSV,380,2,0,86,2,19963,19924,20254,20254,330,216,179,0,1,0
+CSV,381,3,0,86,2,19964,19924,20254,20254,330,216,178,1,179,0
+CSV,382,2,0,86,2,19964,19924,20254,20254,330,216,178,0,1,0
+CSV,383,3,0,86,2,19965,19924,20254,20254,330,216,177,1,178,0
+CSV,384,2,0,86,2,19965,19924,20254,20254,330,216,177,0,1,0
+CSV,385,3,0,86,2,19966,19924,20254,20254,330,216,176,1,177,0
+CSV,386,2,0,86,2,19966,19924,20254,20254,330,216,176,0,1,0
+CSV,387,3,0,86,2,19967,19924,20254,20254,330,216,175,1,176,0
+CSV,388,2,0,86,2,19967,19924,20254,20254,330,216,175,0,1,0
+CSV,389,3,0,86,2,19968,19924,20254,20254,330,216,174,1,175,0
+CSV,390,2,0,86,2,19968,19924,20254,20254,330,216,174,0,1,0
+CSV,391,3,0,86,2,19969,19924,20254,20254,330,216,173,1,174,0
+CSV,392,2,0,86,2,19969,19924,20254,20254,330,216,173,0,1,0
+CSV,393,3,0,86,2,19970,19924,20254,20254,330,216,172,1,173,0
+CSV,394,2,0,86,2,19970,19924,20254,20254,330,216,172,0,1,0
+CSV,395,3,0,86,2,19971,19924,20254,20254,330,216,171,1,172,0
+CSV,396,2,0,86,2,19971,19924,20254,20254,330,216,171,0,1,0
+CSV,397,3,0,86,2,19972,19924,20254,20254,330,216,170,1,171,0
+CSV,398,2,0,86,2,19972,19924,20254,20254,330,216,170,0,1,0
+CSV,399,5,0,86,2,19972,19924,20254,20254,330,216,0,1,0,0
+CSV,400,8,0,81,0,19972,0,0,0,0,0,0,1,0,0
+CSV,401,8,0,81,0,19973,0,0,0,0,0,0,1,0,0
+CSV,402,1,0,85,4,20133,20133,20313,20313,180,24,24,0,0,0
+CSV,403,2,0,85,4,20133,20133,20313,20313,180,24,24,0,1,0
+CSV,404,8,0,81,0,20133,0,0,0,0,0,0,1,0,0
+CSV,405,8,0,81,0,20134,0,0,0,0,0,0,1,0,0
+CSV,406,1,0,86,3,20254,20254,20584,20584,330,216,216,0,0,0
+CSV,407,2,0,86,3,20254,20254,20584,20584,330,216,216,0,1,0
+CSV,408,3,0,86,3,20255,20254,20584,20584,330,216,215,1,216,0
+CSV,409,2,0,86,3,20255,20254,20584,20584,330,216,215,0,1,0
+CSV,410,3,0,86,3,20256,20254,20584,20584,330,216,214,1,215,0
+CSV,411,2,0,86,3,20256,20254,20584,20584,330,216,214,0,1,0
+CSV,412,3,0,86,3,20257,20254,20584,20584,330,216,213,1,214,0
+CSV,413,2,0,86,3,20257,20254,20584,20584,330,216,213,0,1,0
+CSV,414,3,0,86,3,20258,20254,20584,20584,330,216,212,1,213,0
+CSV,415,2,0,86,3,20258,20254,20584,20584,330,216,212,0,1,0
+CSV,416,3,0,86,3,20259,20254,20584,20584,330,216,211,1,212,0
+CSV,417,2,0,86,3,20259,20254,20584,20584,330,216,211,0,1,0
+CSV,418,3,0,86,3,20260,20254,20584,20584,330,216,210,1,211,0
+CSV,419,2,0,86,3,20260,20254,20584,20584,330,216,210,0,1,0
+CSV,420,3,0,86,3,20261,20254,20584,20584,330,216,209,1,210,0
+CSV,421,2,0,86,3,20261,20254,20584,20584,330,216,209,0,1,0
+CSV,422,3,0,86,3,20262,20254,20584,20584,330,216,208,1,209,0
+CSV,423,2,0,86,3,20262,20254,20584,20584,330,216,208,0,1,0
+CSV,424,3,0,86,3,20263,20254,20584,20584,330,216,207,1,208,0
+CSV,425,2,0,86,3,20263,20254,20584,20584,330,216,207,0,1,0
+CSV,426,3,0,86,3,20264,20254,20584,20584,330,216,206,1,207,0
+CSV,427,2,0,86,3,20264,20254,20584,20584,330,216,206,0,1,0
+CSV,428,3,0,86,3,20265,20254,20584,20584,330,216,205,1,206,0
+CSV,429,2,0,86,3,20265,20254,20584,20584,330,216,205,0,1,0
+CSV,430,3,0,86,3,20266,20254,20584,20584,330,216,204,1,205,0
+CSV,431,2,0,86,3,20266,20254,20584,20584,330,216,204,0,1,0
+CSV,432,3,0,86,3,20267,20254,20584,20584,330,216,203,1,204,0
+CSV,433,2,0,86,3,20267,20254,20584,20584,330,216,203,0,1,0
+CSV,434,3,0,86,3,20268,20254,20584,20584,330,216,202,1,203,0
+CSV,435,2,0,86,3,20268,20254,20584,20584,330,216,202,0,1,0
+CSV,436,3,0,86,3,20269,20254,20584,20584,330,216,201,1,202,0
+CSV,437,2,0,86,3,20269,20254,20584,20584,330,216,201,0,1,0
+CSV,438,3,0,86,3,20270,20254,20584,20584,330,216,200,1,201,0
+CSV,439,2,0,86,3,20270,20254,20584,20584,330,216,200,0,1,0
+CSV,440,3,0,86,3,20271,20254,20584,20584,330,216,199,1,200,0
+CSV,441,2,0,86,3,20271,20254,20584,20584,330,216,199,0,1,0
+CSV,442,3,0,86,3,20272,20254,20584,20584,330,216,198,1,199,0
+CSV,443,2,0,86,3,20272,20254,20584,20584,330,216,198,0,1,0
+CSV,444,3,0,86,3,20273,20254,20584,20584,330,216,197,1,198,0
+CSV,445,2,0,86,3,20273,20254,20584,20584,330,216,197,0,1,0
+CSV,446,3,0,86,3,20274,20254,20584,20584,330,216,196,1,197,0
+CSV,447,2,0,86,3,20274,20254,20584,20584,330,216,196,0,1,0
+CSV,448,3,0,86,3,20275,20254,20584,20584,330,216,195,1,196,0
+CSV,449,2,0,86,3,20275,20254,20584,20584,330,216,195,0,1,0
+CSV,450,3,0,86,3,20276,20254,20584,20584,330,216,194,1,195,0
+CSV,451,2,0,86,3,20276,20254,20584,20584,330,216,194,0,1,0
+CSV,452,3,0,86,3,20277,20254,20584,20584,330,216,193,1,194,0
+CSV,453,2,0,86,3,20277,20254,20584,20584,330,216,193,0,1,0
+CSV,454,3,0,86,3,20278,20254,20584,20584,330,216,192,1,193,0
+CSV,455,2,0,86,3,20278,20254,20584,20584,330,216,192,0,1,0
+CSV,456,3,0,86,3,20279,20254,20584,20584,330,216,191,1,192,0
+CSV,457,2,0,86,3,20279,20254,20584,20584,330,216,191,0,1,0
+CSV,458,3,0,86,3,20280,20254,20584,20584,330,216,190,1,191,0
+CSV,459,2,0,86,3,20280,20254,20584,20584,330,216,190,0,1,0
+CSV,460,3,0,86,3,20281,20254,20584,20584,330,216,189,1,190,0
+CSV,461,2,0,86,3,20281,20254,20584,20584,330,216,189,0,1,0
+CSV,462,3,0,86,3,20282,20254,20584,20584,330,216,188,1,189,0
+CSV,463,2,0,86,3,20282,20254,20584,20584,330,216,188,0,1,0
+CSV,464,3,0,86,3,20283,20254,20584,20584,330,216,187,1,188,0
+CSV,465,2,0,86,3,20283,20254,20584,20584,330,216,187,0,1,0
+CSV,466,3,0,86,3,20284,20254,20584,20584,330,216,186,1,187,0
+CSV,467,2,0,86,3,20284,20254,20584,20584,330,216,186,0,1,0
+CSV,468,3,0,86,3,20285,20254,20584,20584,330,216,185,1,186,0
+CSV,469,2,0,86,3,20285,20254,20584,20584,330,216,185,0,1,0
+CSV,470,3,0,86,3,20286,20254,20584,20584,330,216,184,1,185,0
+CSV,471,2,0,86,3,20286,20254,20584,20584,330,216,184,0,1,0
+CSV,472,3,0,86,3,20287,20254,20584,20584,330,216,183,1,184,0
+CSV,473,2,0,86,3,20287,20254,20584,20584,330,216,183,0,1,0
+CSV,474,3,0,86,3,20288,20254,20584,20584,330,216,182,1,183,0
+CSV,475,2,0,86,3,20288,20254,20584,20584,330,216,182,0,1,0
+CSV,476,3,0,86,3,20289,20254,20584,20584,330,216,181,1,182,0
+CSV,477,2,0,86,3,20289,20254,20584,20584,330,216,181,0,1,0
+CSV,478,3,0,86,3,20290,20254,20584,20584,330,216,180,1,181,0
+CSV,479,2,0,86,3,20290,20254,20584,20584,330,216,180,0,1,0
+CSV,480,3,0,86,3,20291,20254,20584,20584,330,216,179,1,180,0
+CSV,481,2,0,86,3,20291,20254,20584,20584,330,216,179,0,1,0
+CSV,482,3,0,86,3,20292,20254,20584,20584,330,216,178,1,179,0
+CSV,483,2,0,86,3,20292,20254,20584,20584,330,216,178,0,1,0
+CSV,484,5,0,86,3,20292,20254,20584,20584,330,216,0,1,0,0
+CSV,485,1,0,86,4,20584,20584,20914,20914,330,216,216,0,0,0
+CSV,486,2,0,86,4,20584,20584,20914,20914,330,216,216,0,1,0
+CSV,487,8,0,81,0,20584,0,0,0,0,0,0,1,0,0
+CSV,488,8,0,81,0,20585,0,0,0,0,0,0,1,0,0
+CSV,489,8,0,81,0,20586,0,0,0,0,0,0,1,0,0
+CSV,490,8,0,81,0,20587,0,0,0,0,0,0,1,0,0
+CSV,491,8,0,81,0,20588,0,0,0,0,0,0,1,0,0
+CSV,492,8,0,81,0,20589,0,0,0,0,0,0,1,0,0
+CSV,493,8,0,81,0,20590,0,0,0,0,0,0,1,0,0
+CHECK trace export: PASS
+TASK A: pid=84
+TASK B: pid=85
+TASK C: pid=86
+OBSERVED MISSES: 0
+CHECK no deadline miss: PASS
+WORKLOAD RESULT: PASS
+
+SOURCE=XV6 policy=rm set=compare jobs=3 time_scale=30 input_hash=59F59E9F
+WORKLOAD MODE: fixed-blocks
+INPUT A: C=18 T=120 blocks=29
+INPUT B: C=24 T=180 blocks=58
+INPUT C: C=216 T=330 blocks=884
+INITIAL DELAY C: 164 ticks from registration start
+CHECK workers: PASS
+TRACE: events=481 lost=0
+CSV,seq,type,cpu,pid,job,tick,release,deadline,next_release,T,C,remaining,kr,aux,misses
+CSV,0,8,0,87,0,22770,0,0,0,0,0,0,0,0,0
+CSV,1,1,0,87,1,22770,22770,22890,22890,120,18,18,1,0,0
+CSV,2,2,0,87,1,22770,22770,22890,22890,120,18,18,0,2,0
+CSV,3,2,0,87,1,22770,22770,22890,22890,120,18,18,0,2,0
+CSV,4,2,0,87,1,22770,22770,22890,22890,120,18,18,0,2,0
+CSV,5,8,0,88,0,22770,0,0,0,0,0,0,0,0,0
+CSV,6,1,0,88,1,22770,22770,22950,22950,180,24,24,1,0,0
+CSV,7,2,0,88,1,22770,22770,22950,22950,180,24,24,0,2,0
+CSV,8,2,0,88,1,22770,22770,22950,22950,180,24,24,0,2,0
+CSV,9,2,0,88,1,22770,22770,22950,22950,180,24,24,0,2,0
+CSV,10,8,0,81,0,22770,0,0,0,0,0,0,1,0,0
+CSV,11,8,0,89,0,22770,0,0,0,0,0,0,0,0,0
+CSV,12,8,0,89,0,22771,0,0,0,0,0,0,1,0,0
+CSV,13,1,0,89,1,22771,22771,23101,23101,330,216,216,1,0,0
+CSV,14,2,0,89,1,22771,22771,23101,23101,330,216,216,0,2,0
+CSV,15,2,0,89,1,22771,22771,23101,23101,330,216,216,0,2,0
+CSV,16,2,0,89,1,22771,22771,23101,23101,330,216,216,0,2,0
+CSV,17,8,0,81,0,22771,0,0,0,0,0,0,1,0,0
+CSV,18,2,0,87,1,22771,22770,22890,22890,120,18,18,1,0,0
+CSV,19,2,0,88,1,22771,22770,22950,22950,180,24,24,1,0,0
+CSV,20,2,0,89,1,22771,22771,23101,23101,330,216,216,1,0,0
+CSV,21,2,0,87,1,22771,22770,22890,22890,120,18,18,0,2,0
+CSV,22,2,0,87,1,22771,22770,22890,22890,120,18,18,0,2,0
+CSV,23,3,0,87,1,22772,22770,22890,22890,120,18,17,1,18,0
+CSV,24,2,0,87,1,22772,22770,22890,22890,120,18,17,0,2,0
+CSV,25,5,0,87,1,22772,22770,22890,22890,120,18,0,1,0,0
+CSV,26,2,0,88,1,22772,22770,22950,22950,180,24,24,0,2,0
+CSV,27,2,0,88,1,22772,22770,22950,22950,180,24,24,0,2,0
+CSV,28,3,0,88,1,22773,22770,22950,22950,180,24,23,1,24,0
+CSV,29,2,0,88,1,22773,22770,22950,22950,180,24,23,0,2,0
+CSV,30,3,0,88,1,22774,22770,22950,22950,180,24,22,1,23,0
+CSV,31,2,0,88,1,22774,22770,22950,22950,180,24,22,0,2,0
+CSV,32,5,0,88,1,22774,22770,22950,22950,180,24,0,1,0,0
+CSV,33,2,0,89,1,22774,22771,23101,23101,330,216,216,0,2,0
+CSV,34,2,0,89,1,22774,22771,23101,23101,330,216,216,0,2,0
+CSV,35,3,0,89,1,22775,22771,23101,23101,330,216,215,1,216,0
+CSV,36,2,0,89,1,22775,22771,23101,23101,330,216,215,0,2,0
+CSV,37,2,0,89,1,22775,22771,23101,23101,330,216,215,0,2,0
+CSV,38,2,0,89,1,22776,22771,23101,23101,330,216,215,1,0,0
+CSV,39,2,0,89,1,22777,22771,23101,23101,330,216,215,1,0,0
+CSV,40,2,0,89,1,22778,22771,23101,23101,330,216,215,1,0,0
+CSV,41,2,0,89,1,22779,22771,23101,23101,330,216,215,1,0,0
+CSV,42,2,0,89,1,22780,22771,23101,23101,330,216,215,1,0,0
+CSV,43,2,0,89,1,22781,22771,23101,23101,330,216,215,1,0,0
+CSV,44,2,0,89,1,22782,22771,23101,23101,330,216,215,1,0,0
+CSV,45,2,0,89,1,22783,22771,23101,23101,330,216,215,1,0,0
+CSV,46,2,0,89,1,22784,22771,23101,23101,330,216,215,1,0,0
+CSV,47,2,0,89,1,22785,22771,23101,23101,330,216,215,1,0,0
+CSV,48,2,0,89,1,22786,22771,23101,23101,330,216,215,1,0,0
+CSV,49,2,0,89,1,22787,22771,23101,23101,330,216,215,1,0,0
+CSV,50,2,0,89,1,22788,22771,23101,23101,330,216,215,1,0,0
+CSV,51,2,0,89,1,22789,22771,23101,23101,330,216,215,1,0,0
+CSV,52,2,0,89,1,22790,22771,23101,23101,330,216,215,1,0,0
+CSV,53,2,0,89,1,22791,22771,23101,23101,330,216,215,1,0,0
+CSV,54,2,0,89,1,22792,22771,23101,23101,330,216,215,1,0,0
+CSV,55,2,0,89,1,22793,22771,23101,23101,330,216,215,1,0,0
+CSV,56,2,0,89,1,22794,22771,23101,23101,330,216,215,1,0,0
+CSV,57,2,0,89,1,22795,22771,23101,23101,330,216,215,1,0,0
+CSV,58,2,0,89,1,22796,22771,23101,23101,330,216,215,1,0,0
+CSV,59,2,0,89,1,22797,22771,23101,23101,330,216,215,1,0,0
+CSV,60,2,0,89,1,22798,22771,23101,23101,330,216,215,1,0,0
+CSV,61,2,0,89,1,22799,22771,23101,23101,330,216,215,1,0,0
+CSV,62,2,0,89,1,22800,22771,23101,23101,330,216,215,1,0,0
+CSV,63,2,0,89,1,22801,22771,23101,23101,330,216,215,1,0,0
+CSV,64,2,0,89,1,22802,22771,23101,23101,330,216,215,1,0,0
+CSV,65,2,0,89,1,22803,22771,23101,23101,330,216,215,1,0,0
+CSV,66,2,0,89,1,22804,22771,23101,23101,330,216,215,1,0,0
+CSV,67,2,0,89,1,22805,22771,23101,23101,330,216,215,1,0,0
+CSV,68,2,0,89,1,22806,22771,23101,23101,330,216,215,1,0,0
+CSV,69,2,0,89,1,22807,22771,23101,23101,330,216,215,1,0,0
+CSV,70,2,0,89,1,22808,22771,23101,23101,330,216,215,1,0,0
+CSV,71,2,0,89,1,22809,22771,23101,23101,330,216,215,1,0,0
+CSV,72,2,0,89,1,22810,22771,23101,23101,330,216,215,1,0,0
+CSV,73,2,0,89,1,22811,22771,23101,23101,330,216,215,1,0,0
+CSV,74,2,0,89,1,22812,22771,23101,23101,330,216,215,1,0,0
+CSV,75,2,0,89,1,22813,22771,23101,23101,330,216,215,1,0,0
+CSV,76,2,0,89,1,22814,22771,23101,23101,330,216,215,1,0,0
+CSV,77,2,0,89,1,22815,22771,23101,23101,330,216,215,1,0,0
+CSV,78,2,0,89,1,22816,22771,23101,23101,330,216,215,1,0,0
+CSV,79,2,0,89,1,22817,22771,23101,23101,330,216,215,1,0,0
+CSV,80,2,0,89,1,22818,22771,23101,23101,330,216,215,1,0,0
+CSV,81,2,0,89,1,22819,22771,23101,23101,330,216,215,1,0,0
+CSV,82,2,0,89,1,22820,22771,23101,23101,330,216,215,1,0,0
+CSV,83,2,0,89,1,22821,22771,23101,23101,330,216,215,1,0,0
+CSV,84,2,0,89,1,22822,22771,23101,23101,330,216,215,1,0,0
+CSV,85,2,0,89,1,22823,22771,23101,23101,330,216,215,1,0,0
+CSV,86,2,0,89,1,22824,22771,23101,23101,330,216,215,1,0,0
+CSV,87,2,0,89,1,22825,22771,23101,23101,330,216,215,1,0,0
+CSV,88,2,0,89,1,22826,22771,23101,23101,330,216,215,1,0,0
+CSV,89,2,0,89,1,22827,22771,23101,23101,330,216,215,1,0,0
+CSV,90,2,0,89,1,22828,22771,23101,23101,330,216,215,1,0,0
+CSV,91,2,0,89,1,22829,22771,23101,23101,330,216,215,1,0,0
+CSV,92,2,0,89,1,22830,22771,23101,23101,330,216,215,1,0,0
+CSV,93,2,0,89,1,22831,22771,23101,23101,330,216,215,1,0,0
+CSV,94,2,0,89,1,22832,22771,23101,23101,330,216,215,1,0,0
+CSV,95,2,0,89,1,22833,22771,23101,23101,330,216,215,1,0,0
+CSV,96,2,0,89,1,22834,22771,23101,23101,330,216,215,1,0,0
+CSV,97,2,0,89,1,22835,22771,23101,23101,330,216,215,1,0,0
+CSV,98,2,0,89,1,22836,22771,23101,23101,330,216,215,1,0,0
+CSV,99,2,0,89,1,22837,22771,23101,23101,330,216,215,1,0,0
+CSV,100,2,0,89,1,22838,22771,23101,23101,330,216,215,1,0,0
+CSV,101,2,0,89,1,22839,22771,23101,23101,330,216,215,1,0,0
+CSV,102,2,0,89,1,22840,22771,23101,23101,330,216,215,1,0,0
+CSV,103,2,0,89,1,22841,22771,23101,23101,330,216,215,1,0,0
+CSV,104,2,0,89,1,22842,22771,23101,23101,330,216,215,1,0,0
+CSV,105,2,0,89,1,22843,22771,23101,23101,330,216,215,1,0,0
+CSV,106,2,0,89,1,22844,22771,23101,23101,330,216,215,1,0,0
+CSV,107,2,0,89,1,22845,22771,23101,23101,330,216,215,1,0,0
+CSV,108,2,0,89,1,22846,22771,23101,23101,330,216,215,1,0,0
+CSV,109,2,0,89,1,22847,22771,23101,23101,330,216,215,1,0,0
+CSV,110,2,0,89,1,22848,22771,23101,23101,330,216,215,1,0,0
+CSV,111,2,0,89,1,22849,22771,23101,23101,330,216,215,1,0,0
+CSV,112,2,0,89,1,22850,22771,23101,23101,330,216,215,1,0,0
+CSV,113,2,0,89,1,22851,22771,23101,23101,330,216,215,1,0,0
+CSV,114,2,0,89,1,22852,22771,23101,23101,330,216,215,1,0,0
+CSV,115,2,0,89,1,22853,22771,23101,23101,330,216,215,1,0,0
+CSV,116,2,0,89,1,22854,22771,23101,23101,330,216,215,1,0,0
+CSV,117,2,0,89,1,22855,22771,23101,23101,330,216,215,1,0,0
+CSV,118,2,0,89,1,22856,22771,23101,23101,330,216,215,1,0,0
+CSV,119,2,0,89,1,22857,22771,23101,23101,330,216,215,1,0,0
+CSV,120,2,0,89,1,22858,22771,23101,23101,330,216,215,1,0,0
+CSV,121,2,0,89,1,22859,22771,23101,23101,330,216,215,1,0,0
+CSV,122,2,0,89,1,22860,22771,23101,23101,330,216,215,1,0,0
+CSV,123,2,0,89,1,22861,22771,23101,23101,330,216,215,1,0,0
+CSV,124,2,0,89,1,22862,22771,23101,23101,330,216,215,1,0,0
+CSV,125,2,0,89,1,22863,22771,23101,23101,330,216,215,1,0,0
+CSV,126,2,0,89,1,22864,22771,23101,23101,330,216,215,1,0,0
+CSV,127,2,0,89,1,22865,22771,23101,23101,330,216,215,1,0,0
+CSV,128,2,0,89,1,22866,22771,23101,23101,330,216,215,1,0,0
+CSV,129,2,0,89,1,22867,22771,23101,23101,330,216,215,1,0,0
+CSV,130,2,0,89,1,22868,22771,23101,23101,330,216,215,1,0,0
+CSV,131,2,0,89,1,22869,22771,23101,23101,330,216,215,1,0,0
+CSV,132,2,0,89,1,22870,22771,23101,23101,330,216,215,1,0,0
+CSV,133,2,0,89,1,22871,22771,23101,23101,330,216,215,1,0,0
+CSV,134,2,0,89,1,22872,22771,23101,23101,330,216,215,1,0,0
+CSV,135,2,0,89,1,22873,22771,23101,23101,330,216,215,1,0,0
+CSV,136,2,0,89,1,22874,22771,23101,23101,330,216,215,1,0,0
+CSV,137,2,0,89,1,22875,22771,23101,23101,330,216,215,1,0,0
+CSV,138,2,0,89,1,22876,22771,23101,23101,330,216,215,1,0,0
+CSV,139,2,0,89,1,22877,22771,23101,23101,330,216,215,1,0,0
+CSV,140,2,0,89,1,22878,22771,23101,23101,330,216,215,1,0,0
+CSV,141,2,0,89,1,22879,22771,23101,23101,330,216,215,1,0,0
+CSV,142,2,0,89,1,22880,22771,23101,23101,330,216,215,1,0,0
+CSV,143,2,0,89,1,22881,22771,23101,23101,330,216,215,1,0,0
+CSV,144,2,0,89,1,22882,22771,23101,23101,330,216,215,1,0,0
+CSV,145,2,0,89,1,22883,22771,23101,23101,330,216,215,1,0,0
+CSV,146,2,0,89,1,22884,22771,23101,23101,330,216,215,1,0,0
+CSV,147,2,0,89,1,22885,22771,23101,23101,330,216,215,1,0,0
+CSV,148,2,0,89,1,22886,22771,23101,23101,330,216,215,1,0,0
+CSV,149,2,0,89,1,22887,22771,23101,23101,330,216,215,1,0,0
+CSV,150,2,0,89,1,22888,22771,23101,23101,330,216,215,1,0,0
+CSV,151,2,0,89,1,22889,22771,23101,23101,330,216,215,1,0,0
+CSV,152,1,0,87,2,22890,22890,23010,23010,120,18,18,0,0,0
+CSV,153,2,0,89,1,22890,22771,23101,23101,330,216,215,1,0,0
+CSV,154,2,0,87,2,22890,22890,23010,23010,120,18,18,0,2,0
+CSV,155,3,0,87,2,22891,22890,23010,23010,120,18,17,1,18,0
+CSV,156,2,0,89,1,22891,22771,23101,23101,330,216,215,1,0,0
+CSV,157,2,0,87,2,22891,22890,23010,23010,120,18,17,0,2,0
+CSV,158,3,0,87,2,22892,22890,23010,23010,120,18,16,1,17,0
+CSV,159,2,0,89,1,22892,22771,23101,23101,330,216,215,1,0,0
+CSV,160,2,0,87,2,22892,22890,23010,23010,120,18,16,0,2,0
+CSV,161,3,0,87,2,22893,22890,23010,23010,120,18,15,1,16,0
+CSV,162,2,0,89,1,22893,22771,23101,23101,330,216,215,1,0,0
+CSV,163,2,0,87,2,22893,22890,23010,23010,120,18,15,0,2,0
+CSV,164,3,0,87,2,22894,22890,23010,23010,120,18,14,1,15,0
+CSV,165,2,0,89,1,22894,22771,23101,23101,330,216,215,1,0,0
+CSV,166,2,0,87,2,22894,22890,23010,23010,120,18,14,0,2,0
+CSV,167,5,0,87,2,22894,22890,23010,23010,120,18,0,1,0,0
+CSV,168,2,0,89,1,22895,22771,23101,23101,330,216,215,1,0,0
+CSV,169,2,0,89,1,22896,22771,23101,23101,330,216,215,1,0,0
+CSV,170,2,0,89,1,22897,22771,23101,23101,330,216,215,1,0,0
+CSV,171,2,0,89,1,22898,22771,23101,23101,330,216,215,1,0,0
+CSV,172,2,0,89,1,22899,22771,23101,23101,330,216,215,1,0,0
+CSV,173,2,0,89,1,22900,22771,23101,23101,330,216,215,1,0,0
+CSV,174,2,0,89,1,22901,22771,23101,23101,330,216,215,1,0,0
+CSV,175,2,0,89,1,22902,22771,23101,23101,330,216,215,1,0,0
+CSV,176,2,0,89,1,22903,22771,23101,23101,330,216,215,1,0,0
+CSV,177,2,0,89,1,22904,22771,23101,23101,330,216,215,1,0,0
+CSV,178,2,0,89,1,22905,22771,23101,23101,330,216,215,1,0,0
+CSV,179,2,0,89,1,22906,22771,23101,23101,330,216,215,1,0,0
+CSV,180,2,0,89,1,22907,22771,23101,23101,330,216,215,1,0,0
+CSV,181,2,0,89,1,22908,22771,23101,23101,330,216,215,1,0,0
+CSV,182,2,0,89,1,22909,22771,23101,23101,330,216,215,1,0,0
+CSV,183,2,0,89,1,22910,22771,23101,23101,330,216,215,1,0,0
+CSV,184,2,0,89,1,22911,22771,23101,23101,330,216,215,1,0,0
+CSV,185,2,0,89,1,22912,22771,23101,23101,330,216,215,1,0,0
+CSV,186,2,0,89,1,22913,22771,23101,23101,330,216,215,1,0,0
+CSV,187,2,0,89,1,22914,22771,23101,23101,330,216,215,1,0,0
+CSV,188,2,0,89,1,22915,22771,23101,23101,330,216,215,1,0,0
+CSV,189,2,0,89,1,22916,22771,23101,23101,330,216,215,1,0,0
+CSV,190,2,0,89,1,22917,22771,23101,23101,330,216,215,1,0,0
+CSV,191,2,0,89,1,22918,22771,23101,23101,330,216,215,1,0,0
+CSV,192,2,0,89,1,22919,22771,23101,23101,330,216,215,1,0,0
+CSV,193,2,0,89,1,22920,22771,23101,23101,330,216,215,1,0,0
+CSV,194,2,0,89,1,22921,22771,23101,23101,330,216,215,1,0,0
+CSV,195,2,0,89,1,22922,22771,23101,23101,330,216,215,1,0,0
+CSV,196,2,0,89,1,22923,22771,23101,23101,330,216,215,1,0,0
+CSV,197,2,0,89,1,22924,22771,23101,23101,330,216,215,1,0,0
+CSV,198,2,0,89,1,22925,22771,23101,23101,330,216,215,1,0,0
+CSV,199,2,0,89,1,22926,22771,23101,23101,330,216,215,1,0,0
+CSV,200,2,0,89,1,22927,22771,23101,23101,330,216,215,1,0,0
+CSV,201,2,0,89,1,22928,22771,23101,23101,330,216,215,1,0,0
+CSV,202,2,0,89,1,22929,22771,23101,23101,330,216,215,1,0,0
+CSV,203,2,0,89,1,22930,22771,23101,23101,330,216,215,1,0,0
+CSV,204,2,0,89,1,22931,22771,23101,23101,330,216,215,1,0,0
+CSV,205,2,0,89,1,22932,22771,23101,23101,330,216,215,1,0,0
+CSV,206,2,0,89,1,22933,22771,23101,23101,330,216,215,1,0,0
+CSV,207,2,0,89,1,22934,22771,23101,23101,330,216,215,1,0,0
+CSV,208,2,0,89,1,22935,22771,23101,23101,330,216,215,1,0,0
+CSV,209,2,0,89,1,22935,22771,23101,23101,330,216,215,0,2,0
+CSV,210,3,0,89,1,22936,22771,23101,23101,330,216,214,1,215,0
+CSV,211,2,0,89,1,22936,22771,23101,23101,330,216,214,0,2,0
+CSV,212,3,0,89,1,22937,22771,23101,23101,330,216,213,1,214,0
+CSV,213,2,0,89,1,22937,22771,23101,23101,330,216,213,0,2,0
+CSV,214,3,0,89,1,22938,22771,23101,23101,330,216,212,1,213,0
+CSV,215,2,0,89,1,22938,22771,23101,23101,330,216,212,0,2,0
+CSV,216,3,0,89,1,22939,22771,23101,23101,330,216,211,1,212,0
+CSV,217,2,0,89,1,22939,22771,23101,23101,330,216,211,0,2,0
+CSV,218,3,0,89,1,22940,22771,23101,23101,330,216,210,1,211,0
+CSV,219,2,0,89,1,22940,22771,23101,23101,330,216,210,0,2,0
+CSV,220,3,0,89,1,22941,22771,23101,23101,330,216,209,1,210,0
+CSV,221,2,0,89,1,22941,22771,23101,23101,330,216,209,0,2,0
+CSV,222,3,0,89,1,22942,22771,23101,23101,330,216,208,1,209,0
+CSV,223,2,0,89,1,22942,22771,23101,23101,330,216,208,0,2,0
+CSV,224,3,0,89,1,22943,22771,23101,23101,330,216,207,1,208,0
+CSV,225,2,0,89,1,22943,22771,23101,23101,330,216,207,0,2,0
+CSV,226,3,0,89,1,22944,22771,23101,23101,330,216,206,1,207,0
+CSV,227,2,0,89,1,22944,22771,23101,23101,330,216,206,0,2,0
+CSV,228,3,0,89,1,22945,22771,23101,23101,330,216,205,1,206,0
+CSV,229,2,0,89,1,22945,22771,23101,23101,330,216,205,0,2,0
+CSV,230,3,0,89,1,22946,22771,23101,23101,330,216,204,1,205,0
+CSV,231,2,0,89,1,22946,22771,23101,23101,330,216,204,0,2,0
+CSV,232,3,0,89,1,22947,22771,23101,23101,330,216,203,1,204,0
+CSV,233,2,0,89,1,22947,22771,23101,23101,330,216,203,0,2,0
+CSV,234,3,0,89,1,22948,22771,23101,23101,330,216,202,1,203,0
+CSV,235,2,0,89,1,22948,22771,23101,23101,330,216,202,0,2,0
+CSV,236,3,0,89,1,22949,22771,23101,23101,330,216,201,1,202,0
+CSV,237,2,0,89,1,22949,22771,23101,23101,330,216,201,0,2,0
+CSV,238,3,0,89,1,22950,22771,23101,23101,330,216,200,1,201,0
+CSV,239,1,0,88,2,22950,22950,23130,23130,180,24,24,0,0,0
+CSV,240,2,0,88,2,22950,22950,23130,23130,180,24,24,0,2,0
+CSV,241,3,0,88,2,22951,22950,23130,23130,180,24,23,1,24,0
+CSV,242,2,0,88,2,22951,22950,23130,23130,180,24,23,0,2,0
+CSV,243,3,0,88,2,22952,22950,23130,23130,180,24,22,1,23,0
+CSV,244,2,0,88,2,22952,22950,23130,23130,180,24,22,0,2,0
+CSV,245,5,0,88,2,22952,22950,23130,23130,180,24,0,1,0,0
+CSV,246,2,0,89,1,22952,22771,23101,23101,330,216,200,0,2,0
+CSV,247,3,0,89,1,22953,22771,23101,23101,330,216,199,1,200,0
+CSV,248,2,0,89,1,22953,22771,23101,23101,330,216,199,0,2,0
+CSV,249,3,0,89,1,22954,22771,23101,23101,330,216,198,1,199,0
+CSV,250,2,0,89,1,22954,22771,23101,23101,330,216,198,0,2,0
+CSV,251,3,0,89,1,22955,22771,23101,23101,330,216,197,1,198,0
+CSV,252,2,0,89,1,22955,22771,23101,23101,330,216,197,0,2,0
+CSV,253,3,0,89,1,22956,22771,23101,23101,330,216,196,1,197,0
+CSV,254,2,0,89,1,22956,22771,23101,23101,330,216,196,0,2,0
+CSV,255,3,0,89,1,22957,22771,23101,23101,330,216,195,1,196,0
+CSV,256,2,0,89,1,22957,22771,23101,23101,330,216,195,0,2,0
+CSV,257,3,0,89,1,22958,22771,23101,23101,330,216,194,1,195,0
+CSV,258,2,0,89,1,22958,22771,23101,23101,330,216,194,0,2,0
+CSV,259,3,0,89,1,22959,22771,23101,23101,330,216,193,1,194,0
+CSV,260,2,0,89,1,22959,22771,23101,23101,330,216,193,0,2,0
+CSV,261,3,0,89,1,22960,22771,23101,23101,330,216,192,1,193,0
+CSV,262,2,0,89,1,22960,22771,23101,23101,330,216,192,0,2,0
+CSV,263,3,0,89,1,22961,22771,23101,23101,330,216,191,1,192,0
+CSV,264,2,0,89,1,22961,22771,23101,23101,330,216,191,0,2,0
+CSV,265,3,0,89,1,22962,22771,23101,23101,330,216,190,1,191,0
+CSV,266,2,0,89,1,22962,22771,23101,23101,330,216,190,0,2,0
+CSV,267,3,0,89,1,22963,22771,23101,23101,330,216,189,1,190,0
+CSV,268,2,0,89,1,22963,22771,23101,23101,330,216,189,0,2,0
+CSV,269,3,0,89,1,22964,22771,23101,23101,330,216,188,1,189,0
+CSV,270,2,0,89,1,22964,22771,23101,23101,330,216,188,0,2,0
+CSV,271,3,0,89,1,22965,22771,23101,23101,330,216,187,1,188,0
+CSV,272,2,0,89,1,22965,22771,23101,23101,330,216,187,0,2,0
+CSV,273,3,0,89,1,22966,22771,23101,23101,330,216,186,1,187,0
+CSV,274,2,0,89,1,22966,22771,23101,23101,330,216,186,0,2,0
+CSV,275,3,0,89,1,22967,22771,23101,23101,330,216,185,1,186,0
+CSV,276,2,0,89,1,22967,22771,23101,23101,330,216,185,0,2,0
+CSV,277,3,0,89,1,22968,22771,23101,23101,330,216,184,1,185,0
+CSV,278,2,0,89,1,22968,22771,23101,23101,330,216,184,0,2,0
+CSV,279,3,0,89,1,22969,22771,23101,23101,330,216,183,1,184,0
+CSV,280,2,0,89,1,22969,22771,23101,23101,330,216,183,0,2,0
+CSV,281,3,0,89,1,22970,22771,23101,23101,330,216,182,1,183,0
+CSV,282,2,0,89,1,22970,22771,23101,23101,330,216,182,0,2,0
+CSV,283,3,0,89,1,22971,22771,23101,23101,330,216,181,1,182,0
+CSV,284,2,0,89,1,22971,22771,23101,23101,330,216,181,0,2,0
+CSV,285,3,0,89,1,22972,22771,23101,23101,330,216,180,1,181,0
+CSV,286,2,0,89,1,22972,22771,23101,23101,330,216,180,0,2,0
+CSV,287,3,0,89,1,22973,22771,23101,23101,330,216,179,1,180,0
+CSV,288,2,0,89,1,22973,22771,23101,23101,330,216,179,0,2,0
+CSV,289,5,0,89,1,22973,22771,23101,23101,330,216,0,1,0,0
+CSV,290,1,0,87,3,23010,23010,23130,23130,120,18,18,0,0,0
+CSV,291,2,0,87,3,23010,23010,23130,23130,120,18,18,0,2,0
+CSV,292,3,0,87,3,23011,23010,23130,23130,120,18,17,1,18,0
+CSV,293,2,0,87,3,23011,23010,23130,23130,120,18,17,0,2,0
+CSV,294,3,0,87,3,23012,23010,23130,23130,120,18,16,1,17,0
+CSV,295,2,0,87,3,23012,23010,23130,23130,120,18,16,0,2,0
+CSV,296,3,0,87,3,23013,23010,23130,23130,120,18,15,1,16,0
+CSV,297,2,0,87,3,23013,23010,23130,23130,120,18,15,0,2,0
+CSV,298,5,0,87,3,23013,23010,23130,23130,120,18,0,1,0,0
+CSV,299,1,0,89,2,23101,23101,23431,23431,330,216,216,0,0,0
+CSV,300,2,0,89,2,23101,23101,23431,23431,330,216,216,0,2,0
+CSV,301,3,0,89,2,23102,23101,23431,23431,330,216,215,1,216,0
+CSV,302,2,0,89,2,23102,23101,23431,23431,330,216,215,0,2,0
+CSV,303,3,0,89,2,23103,23101,23431,23431,330,216,214,1,215,0
+CSV,304,2,0,89,2,23103,23101,23431,23431,330,216,214,0,2,0
+CSV,305,3,0,89,2,23104,23101,23431,23431,330,216,213,1,214,0
+CSV,306,2,0,89,2,23104,23101,23431,23431,330,216,213,0,2,0
+CSV,307,3,0,89,2,23105,23101,23431,23431,330,216,212,1,213,0
+CSV,308,2,0,89,2,23105,23101,23431,23431,330,216,212,0,2,0
+CSV,309,3,0,89,2,23106,23101,23431,23431,330,216,211,1,212,0
+CSV,310,2,0,89,2,23106,23101,23431,23431,330,216,211,0,2,0
+CSV,311,3,0,89,2,23107,23101,23431,23431,330,216,210,1,211,0
+CSV,312,2,0,89,2,23107,23101,23431,23431,330,216,210,0,2,0
+CSV,313,3,0,89,2,23108,23101,23431,23431,330,216,209,1,210,0
+CSV,314,2,0,89,2,23108,23101,23431,23431,330,216,209,0,2,0
+CSV,315,3,0,89,2,23109,23101,23431,23431,330,216,208,1,209,0
+CSV,316,2,0,89,2,23109,23101,23431,23431,330,216,208,0,2,0
+CSV,317,3,0,89,2,23110,23101,23431,23431,330,216,207,1,208,0
+CSV,318,2,0,89,2,23110,23101,23431,23431,330,216,207,0,2,0
+CSV,319,3,0,89,2,23111,23101,23431,23431,330,216,206,1,207,0
+CSV,320,2,0,89,2,23111,23101,23431,23431,330,216,206,0,2,0
+CSV,321,3,0,89,2,23112,23101,23431,23431,330,216,205,1,206,0
+CSV,322,2,0,89,2,23112,23101,23431,23431,330,216,205,0,2,0
+CSV,323,3,0,89,2,23113,23101,23431,23431,330,216,204,1,205,0
+CSV,324,2,0,89,2,23113,23101,23431,23431,330,216,204,0,2,0
+CSV,325,3,0,89,2,23114,23101,23431,23431,330,216,203,1,204,0
+CSV,326,2,0,89,2,23114,23101,23431,23431,330,216,203,0,2,0
+CSV,327,3,0,89,2,23115,23101,23431,23431,330,216,202,1,203,0
+CSV,328,2,0,89,2,23115,23101,23431,23431,330,216,202,0,2,0
+CSV,329,3,0,89,2,23116,23101,23431,23431,330,216,201,1,202,0
+CSV,330,2,0,89,2,23116,23101,23431,23431,330,216,201,0,2,0
+CSV,331,3,0,89,2,23117,23101,23431,23431,330,216,200,1,201,0
+CSV,332,2,0,89,2,23117,23101,23431,23431,330,216,200,0,2,0
+CSV,333,3,0,89,2,23118,23101,23431,23431,330,216,199,1,200,0
+CSV,334,2,0,89,2,23118,23101,23431,23431,330,216,199,0,2,0
+CSV,335,3,0,89,2,23119,23101,23431,23431,330,216,198,1,199,0
+CSV,336,2,0,89,2,23119,23101,23431,23431,330,216,198,0,2,0
+CSV,337,3,0,89,2,23120,23101,23431,23431,330,216,197,1,198,0
+CSV,338,2,0,89,2,23120,23101,23431,23431,330,216,197,0,2,0
+CSV,339,3,0,89,2,23121,23101,23431,23431,330,216,196,1,197,0
+CSV,340,2,0,89,2,23121,23101,23431,23431,330,216,196,0,2,0
+CSV,341,3,0,89,2,23122,23101,23431,23431,330,216,195,1,196,0
+CSV,342,2,0,89,2,23122,23101,23431,23431,330,216,195,0,2,0
+CSV,343,3,0,89,2,23123,23101,23431,23431,330,216,194,1,195,0
+CSV,344,2,0,89,2,23123,23101,23431,23431,330,216,194,0,2,0
+CSV,345,3,0,89,2,23124,23101,23431,23431,330,216,193,1,194,0
+CSV,346,2,0,89,2,23124,23101,23431,23431,330,216,193,0,2,0
+CSV,347,3,0,89,2,23125,23101,23431,23431,330,216,192,1,193,0
+CSV,348,2,0,89,2,23125,23101,23431,23431,330,216,192,0,2,0
+CSV,349,3,0,89,2,23126,23101,23431,23431,330,216,191,1,192,0
+CSV,350,2,0,89,2,23126,23101,23431,23431,330,216,191,0,2,0
+CSV,351,3,0,89,2,23127,23101,23431,23431,330,216,190,1,191,0
+CSV,352,2,0,89,2,23127,23101,23431,23431,330,216,190,0,2,0
+CSV,353,3,0,89,2,23128,23101,23431,23431,330,216,189,1,190,0
+CSV,354,2,0,89,2,23128,23101,23431,23431,330,216,189,0,2,0
+CSV,355,3,0,89,2,23129,23101,23431,23431,330,216,188,1,189,0
+CSV,356,2,0,89,2,23129,23101,23431,23431,330,216,188,0,2,0
+CSV,357,3,0,89,2,23130,23101,23431,23431,330,216,187,1,188,0
+CSV,358,1,0,87,4,23130,23130,23250,23250,120,18,18,0,0,0
+CSV,359,1,0,88,3,23130,23130,23310,23310,180,24,24,0,0,0
+CSV,360,2,0,87,4,23130,23130,23250,23250,120,18,18,0,2,0
+CSV,361,2,0,88,3,23130,23130,23310,23310,180,24,24,0,2,0
+CSV,362,3,0,88,3,23131,23130,23310,23310,180,24,23,1,24,0
+CSV,363,2,0,88,3,23131,23130,23310,23310,180,24,23,0,2,0
+CSV,364,3,0,88,3,23132,23130,23310,23310,180,24,22,1,23,0
+CSV,365,2,0,88,3,23132,23130,23310,23310,180,24,22,0,2,0
+CSV,366,5,0,88,3,23132,23130,23310,23310,180,24,0,1,0,0
+CSV,367,2,0,89,2,23132,23101,23431,23431,330,216,187,0,2,0
+CSV,368,3,0,89,2,23133,23101,23431,23431,330,216,186,1,187,0
+CSV,369,2,0,89,2,23133,23101,23431,23431,330,216,186,0,2,0
+CSV,370,3,0,89,2,23134,23101,23431,23431,330,216,185,1,186,0
+CSV,371,2,0,89,2,23134,23101,23431,23431,330,216,185,0,2,0
+CSV,372,3,0,89,2,23135,23101,23431,23431,330,216,184,1,185,0
+CSV,373,2,0,89,2,23135,23101,23431,23431,330,216,184,0,2,0
+CSV,374,3,0,89,2,23136,23101,23431,23431,330,216,183,1,184,0
+CSV,375,2,0,89,2,23136,23101,23431,23431,330,216,183,0,2,0
+CSV,376,3,0,89,2,23137,23101,23431,23431,330,216,182,1,183,0
+CSV,377,2,0,89,2,23137,23101,23431,23431,330,216,182,0,2,0
+CSV,378,3,0,89,2,23138,23101,23431,23431,330,216,181,1,182,0
+CSV,379,2,0,89,2,23138,23101,23431,23431,330,216,181,0,2,0
+CSV,380,3,0,89,2,23139,23101,23431,23431,330,216,180,1,181,0
+CSV,381,2,0,89,2,23139,23101,23431,23431,330,216,180,0,2,0
+CSV,382,3,0,89,2,23140,23101,23431,23431,330,216,179,1,180,0
+CSV,383,2,0,89,2,23140,23101,23431,23431,330,216,179,0,2,0
+CSV,384,3,0,89,2,23141,23101,23431,23431,330,216,178,1,179,0
+CSV,385,2,0,89,2,23141,23101,23431,23431,330,216,178,0,2,0
+CSV,386,3,0,89,2,23142,23101,23431,23431,330,216,177,1,178,0
+CSV,387,2,0,89,2,23142,23101,23431,23431,330,216,177,0,2,0
+CSV,388,5,0,89,2,23142,23101,23431,23431,330,216,0,1,0,0
+CSV,389,8,0,81,0,23142,0,0,0,0,0,0,1,0,0
+CSV,390,8,0,81,0,23143,0,0,0,0,0,0,1,0,0
+CSV,391,1,0,88,4,23310,23310,23490,23490,180,24,24,0,0,0
+CSV,392,2,0,88,4,23310,23310,23490,23490,180,24,24,0,2,0
+CSV,393,8,0,81,0,23310,0,0,0,0,0,0,1,0,0
+CSV,394,8,0,81,0,23311,0,0,0,0,0,0,1,0,0
+CSV,395,1,0,89,3,23431,23431,23761,23761,330,216,216,0,0,0
+CSV,396,2,0,89,3,23431,23431,23761,23761,330,216,216,0,2,0
+CSV,397,3,0,89,3,23432,23431,23761,23761,330,216,215,1,216,0
+CSV,398,2,0,89,3,23432,23431,23761,23761,330,216,215,0,2,0
+CSV,399,3,0,89,3,23433,23431,23761,23761,330,216,214,1,215,0
+CSV,400,2,0,89,3,23433,23431,23761,23761,330,216,214,0,2,0
+CSV,401,3,0,89,3,23434,23431,23761,23761,330,216,213,1,214,0
+CSV,402,2,0,89,3,23434,23431,23761,23761,330,216,213,0,2,0
+CSV,403,3,0,89,3,23435,23431,23761,23761,330,216,212,1,213,0
+CSV,404,2,0,89,3,23435,23431,23761,23761,330,216,212,0,2,0
+CSV,405,3,0,89,3,23436,23431,23761,23761,330,216,211,1,212,0
+CSV,406,2,0,89,3,23436,23431,23761,23761,330,216,211,0,2,0
+CSV,407,3,0,89,3,23437,23431,23761,23761,330,216,210,1,211,0
+CSV,408,2,0,89,3,23437,23431,23761,23761,330,216,210,0,2,0
+CSV,409,3,0,89,3,23438,23431,23761,23761,330,216,209,1,210,0
+CSV,410,2,0,89,3,23438,23431,23761,23761,330,216,209,0,2,0
+CSV,411,3,0,89,3,23439,23431,23761,23761,330,216,208,1,209,0
+CSV,412,2,0,89,3,23439,23431,23761,23761,330,216,208,0,2,0
+CSV,413,3,0,89,3,23440,23431,23761,23761,330,216,207,1,208,0
+CSV,414,2,0,89,3,23440,23431,23761,23761,330,216,207,0,2,0
+CSV,415,3,0,89,3,23441,23431,23761,23761,330,216,206,1,207,0
+CSV,416,2,0,89,3,23441,23431,23761,23761,330,216,206,0,2,0
+CSV,417,3,0,89,3,23442,23431,23761,23761,330,216,205,1,206,0
+CSV,418,2,0,89,3,23442,23431,23761,23761,330,216,205,0,2,0
+CSV,419,3,0,89,3,23443,23431,23761,23761,330,216,204,1,205,0
+CSV,420,2,0,89,3,23443,23431,23761,23761,330,216,204,0,2,0
+CSV,421,3,0,89,3,23444,23431,23761,23761,330,216,203,1,204,0
+CSV,422,2,0,89,3,23444,23431,23761,23761,330,216,203,0,2,0
+CSV,423,3,0,89,3,23445,23431,23761,23761,330,216,202,1,203,0
+CSV,424,2,0,89,3,23445,23431,23761,23761,330,216,202,0,2,0
+CSV,425,3,0,89,3,23446,23431,23761,23761,330,216,201,1,202,0
+CSV,426,2,0,89,3,23446,23431,23761,23761,330,216,201,0,2,0
+CSV,427,3,0,89,3,23447,23431,23761,23761,330,216,200,1,201,0
+CSV,428,2,0,89,3,23447,23431,23761,23761,330,216,200,0,2,0
+CSV,429,3,0,89,3,23448,23431,23761,23761,330,216,199,1,200,0
+CSV,430,2,0,89,3,23448,23431,23761,23761,330,216,199,0,2,0
+CSV,431,3,0,89,3,23449,23431,23761,23761,330,216,198,1,199,0
+CSV,432,2,0,89,3,23449,23431,23761,23761,330,216,198,0,2,0
+CSV,433,3,0,89,3,23450,23431,23761,23761,330,216,197,1,198,0
+CSV,434,2,0,89,3,23450,23431,23761,23761,330,216,197,0,2,0
+CSV,435,3,0,89,3,23451,23431,23761,23761,330,216,196,1,197,0
+CSV,436,2,0,89,3,23451,23431,23761,23761,330,216,196,0,2,0
+CSV,437,3,0,89,3,23452,23431,23761,23761,330,216,195,1,196,0
+CSV,438,2,0,89,3,23452,23431,23761,23761,330,216,195,0,2,0
+CSV,439,3,0,89,3,23453,23431,23761,23761,330,216,194,1,195,0
+CSV,440,2,0,89,3,23453,23431,23761,23761,330,216,194,0,2,0
+CSV,441,3,0,89,3,23454,23431,23761,23761,330,216,193,1,194,0
+CSV,442,2,0,89,3,23454,23431,23761,23761,330,216,193,0,2,0
+CSV,443,3,0,89,3,23455,23431,23761,23761,330,216,192,1,193,0
+CSV,444,2,0,89,3,23455,23431,23761,23761,330,216,192,0,2,0
+CSV,445,3,0,89,3,23456,23431,23761,23761,330,216,191,1,192,0
+CSV,446,2,0,89,3,23456,23431,23761,23761,330,216,191,0,2,0
+CSV,447,3,0,89,3,23457,23431,23761,23761,330,216,190,1,191,0
+CSV,448,2,0,89,3,23457,23431,23761,23761,330,216,190,0,2,0
+CSV,449,3,0,89,3,23458,23431,23761,23761,330,216,189,1,190,0
+CSV,450,2,0,89,3,23458,23431,23761,23761,330,216,189,0,2,0
+CSV,451,3,0,89,3,23459,23431,23761,23761,330,216,188,1,189,0
+CSV,452,2,0,89,3,23459,23431,23761,23761,330,216,188,0,2,0
+CSV,453,3,0,89,3,23460,23431,23761,23761,330,216,187,1,188,0
+CSV,454,2,0,89,3,23460,23431,23761,23761,330,216,187,0,2,0
+CSV,455,3,0,89,3,23461,23431,23761,23761,330,216,186,1,187,0
+CSV,456,2,0,89,3,23461,23431,23761,23761,330,216,186,0,2,0
+CSV,457,3,0,89,3,23462,23431,23761,23761,330,216,185,1,186,0
+CSV,458,2,0,89,3,23462,23431,23761,23761,330,216,185,0,2,0
+CSV,459,3,0,89,3,23463,23431,23761,23761,330,216,184,1,185,0
+CSV,460,2,0,89,3,23463,23431,23761,23761,330,216,184,0,2,0
+CSV,461,3,0,89,3,23464,23431,23761,23761,330,216,183,1,184,0
+CSV,462,2,0,89,3,23464,23431,23761,23761,330,216,183,0,2,0
+CSV,463,3,0,89,3,23465,23431,23761,23761,330,216,182,1,183,0
+CSV,464,2,0,89,3,23465,23431,23761,23761,330,216,182,0,2,0
+CSV,465,3,0,89,3,23466,23431,23761,23761,330,216,181,1,182,0
+CSV,466,2,0,89,3,23466,23431,23761,23761,330,216,181,0,2,0
+CSV,467,3,0,89,3,23467,23431,23761,23761,330,216,180,1,181,0
+CSV,468,2,0,89,3,23467,23431,23761,23761,330,216,180,0,2,0
+CSV,469,3,0,89,3,23468,23431,23761,23761,330,216,179,1,180,0
+CSV,470,2,0,89,3,23468,23431,23761,23761,330,216,179,0,2,0
+CSV,471,3,0,89,3,23469,23431,23761,23761,330,216,178,1,179,0
+CSV,472,2,0,89,3,23469,23431,23761,23761,330,216,178,0,2,0
+CSV,473,5,0,89,3,23469,23431,23761,23761,330,216,0,1,0,0
+CSV,474,1,0,89,4,23761,23761,24091,24091,330,216,216,0,0,0
+CSV,475,2,0,89,4,23761,23761,24091,24091,330,216,216,0,2,0
+CSV,476,8,0,81,0,23761,0,0,0,0,0,0,1,0,0
+CSV,477,8,0,81,0,23762,0,0,0,0,0,0,1,0,0
+CSV,478,8,0,81,0,23763,0,0,0,0,0,0,1,0,0
+CSV,479,8,0,81,0,23764,0,0,0,0,0,0,1,0,0
+CSV,480,8,0,81,0,23765,0,0,0,0,0,0,1,0,0
+CHECK trace export: PASS
+TASK A: pid=87
+TASK B: pid=88
+TASK C: pid=89
+OBSERVED MISSES: 0
+CHECK no deadline miss: PASS
+WORKLOAD RESULT: PASS
+
+CHECK restore policy: PASS
+PAIRED WORKLOAD RESULT: PASS
+TRACE VALIDATION: requires Thanh's checker
+ORDER COMPARISON: requires separate trace validation
+$ rt_job_smoke
+TIMER: ticks=100 mean_us=1080 target_us=1000 [PASS]
+done before registration: expected=-1 actual=-1 [PASS]
+negative period: expected=-1 actual=-1 [PASS]
+negative runtime: expected=-1 actual=-1 [PASS]
+register: expected=0 actual=0 [PASS]
+same parameters: expected=0 actual=0 [PASS]
+change active parameters: expected=-3 actual=-3 [PASS]
+job done and next release: expected=0 actual=0 [PASS]
+job done and next release: expected=0 actual=0 [PASS]
+job done and next release: expected=0 actual=0 [PASS]
+RT JOB SMOKE: PASS
+$ rt_policytest
+
+POLICY RUN 1/1
+POLICY=EDF
+select policy: expected=0 actual=0 [PASS]
+get policy: expected=0 actual=0 [PASS]
+negative policy: expected=-1 actual=-1 [PASS]
+unknown policy: expected=-1 actual=-1 [PASS]
+unchanged after invalid: expected=0 actual=0 [PASS]
+child registration: expected=1 actual=1 [PASS]
+same policy while RT exists: expected=0 actual=0 [PASS]
+reject change while RT exists: expected=-2 actual=-2 [PASS]
+policy unchanged: expected=0 actual=0 [PASS]
+invalid while RT exists: expected=-1 actual=-1 [PASS]
+release child: expected=1 actual=1 [PASS]
+wait child: expected=92 actual=92 [PASS]
+child status: expected=0 actual=0 [PASS]
+change after child exits: expected=0 actual=0 [PASS]
+get after change: expected=1 actual=1 [PASS]
+POLICY=RM
+select policy: expected=0 actual=0 [PASS]
+get policy: expected=1 actual=1 [PASS]
+negative policy: expected=-1 actual=-1 [PASS]
+unknown policy: expected=-1 actual=-1 [PASS]
+unchanged after invalid: expected=1 actual=1 [PASS]
+child registration: expected=1 actual=1 [PASS]
+same policy while RT exists: expected=0 actual=0 [PASS]
+reject change while RT exists: expected=-2 actual=-2 [PASS]
+policy unchanged: expected=1 actual=1 [PASS]
+invalid while RT exists: expected=-1 actual=-1 [PASS]
+release child: expected=1 actual=1 [PASS]
+wait child: expected=93 actual=93 [PASS]
+child status: expected=0 actual=0 [PASS]
+change after child exits: expected=0 actual=0 [PASS]
+get after change: expected=0 actual=0 [PASS]
+POLICY RUN 1: PASS
+restore original policy: expected=0 actual=0 [PASS]
+POLICY RESULT: 1/1 PASS
+$ rt_tracetest
+[PASS] T28 | Reject invalid trace command (got=-1 expected=-1)
+[PASS] T29 | Reject repeated trace start (got=-1 expected=-1)
+[PASS] T30 | Reject negative trace index (got=-1 expected=-1)
+[PASS] T31 | Reject trace read while recording (got=-1 expected=-1)
+[PASS] T32 | Reject invalid destination address (got=-1 expected=-1)
+[PASS] T33 | Read at end of trace (got=0 expected=0)
+TRACE SUITE: PASS
+$ rttest
+RT syscall tests
+
+CASE 1: valid registration
+  valid: T=5 C=2 expected=0 actual=0 [PASS]
+CASE 1: PASS
+
+CASE 2: zero arguments
+  zero period: T=0 C=1 expected=-1 actual=-1 [PASS]
+  zero runtime: T=5 C=0 expected=-1 actual=-1 [PASS]
+CASE 2: PASS
+
+CASE 3: runtime exceeds period
+  runtime > period: T=5 C=6 expected=-1 actual=-1 [PASS]
+CASE 3: PASS
+
+CASE 4: utilization equals one
+  full utilization: T=5 C=5 expected=0 actual=0 [PASS]
+CASE 4: PASS
+
+CASE 5: overload and retry
+  A registers: T=5 C=3 expected=0 actual=0 [PASS]
+  B overload: T=5 C=3 expected=-2 actual=-2 [PASS]
+  B retry: T=5 C=2 expected=0 actual=0 [PASS]
+CASE 5: PASS
+
+CASE 6: release after exit
+  A before exit: T=5 C=5 expected=0 actual=0 [PASS]
+  B after A exit: T=5 C=5 expected=0 actual=0 [PASS]
+CASE 6: PASS
+
+CASE 7: fork from RT process
+  Parent registers: T=5 C=2 expected=0 actual=0 [PASS]
+CASE 7: PASS
+
+CASE 8: release after kill
+  Kill RT process: [PASS]
+  Register after kill: T=5 C=5 expected=0 actual=0 [PASS]
+CASE 8: PASS
+
+RESULT: 8/8 PASS
+FREE PAGES: before=32380 after=32380 [PASS]
+RT SYSCALL SUITE: PASS
+$ rt_edftest
+CAL CLOCK: uptime (guest ticks)
+CAL: blocks=4096 samples=3 total_milliticks=418000 min=139000 max=140000
+CAL ATTEMPTS: 1/3
+CAL SLOWEST: milliticks=140000 in stable window
+CALIBRATION: PASS
+EDF PREEMPTION: blocks=760
+
+EDF RUN 1/1
+ORDER tick=29640 A=110 dA=29648 B=111 dB=29652 expected=110 actual=110 [PASS]
+ORDER TRACE: events=33 lost=0 comparisons=1
+CHECK EDF earliest deadline: PASS
+ORDER tick=29684 A=112 dA=29692 B=113 dB=29692 expected=112 actual=112 [PASS]
+ORDER tick=29692 A=112 dA=29700 B=113 dB=29700 expected=112 actual=112 [PASS]
+ORDER tick=29700 A=112 dA=29708 B=113 dB=29708 expected=112 actual=112 [PASS]
+ORDER TRACE: events=33 lost=0 comparisons=3
+CHECK EDF tie-break by PID: PASS
+FALLBACK: observations=48 lost=0
+CHECK fallback: PASS
+PREEMPT: expected=123 actual=123 delay_ticks=0 [PASS]
+PREEMPT: expected=123 actual=123 delay_ticks=0 [PASS]
+PREEMPT: expected=123 actual=123 delay_ticks=0 [PASS]
+PREEMPT TRACE: observations=3 lost=0
+CHECK preemption: PASS
+EDF RUN 1: PASS
+CHECK restore policy: PASS
+
+EDF RESULT: 1/1 PASS
+$ rt_rmtest
+CAL CLOCK: uptime (guest ticks)
+CAL: blocks=4096 samples=3 total_milliticks=409000 min=135000 max=137000
+CAL ATTEMPTS: 1/3
+CAL SLOWEST: milliticks=137000 in stable window
+CALIBRATION: PASS
+RM WORKLOAD: short=89 long=356 blocks
+
+RM RUN 1/1
+RM ORDER: tick=31677 expected=128 actual=128 [PASS]
+RM TRACE: events=57 lost=0 observations=4
+CHECK RM shorter period: PASS
+CHECK RM workers: PASS
+RM ORDER: tick=31775 expected=129 actual=129 [PASS]
+RM TRACE: events=57 lost=0 observations=4
+CHECK RM tie-break PID: PASS
+CHECK RM workers: PASS
+RM RUN 1: PASS
+CHECK restore policy: PASS
+FREE PAGES: before=32379 after=32379 [PASS]
+RM RESULT: 1/1 PASS
+$ rt_rmtest pages
+PAGE SNAPSHOT: free=32379 [PASS]
+$ QEMU: Terminated
+make[1]: Leaving directory '/home/buicongthanh_20233643/Projects/Real_time_scheduling'
+
+FREE PAGES CPUS=1: before=32379 after=32379 [PASS]
