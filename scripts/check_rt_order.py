@@ -47,12 +47,20 @@ def load_runs(path):
         require(hash_match, "thiếu input_hash")
 
         inputs = {}
-        modes = re.findall(r"^WORKLOAD MODE: (fixed-blocks|elapsed-ticks)$",
-                           part, re.MULTILINE)
-        require(len(modes) <= 1, "WORKLOAD MODE bị lặp")
-        mode = modes[0] if modes else "fixed-blocks"
+        modes = re.findall(
+            r"^WORKLOAD MODE: (.+)$",
+            part,
+            re.MULTILINE,
+        )
+
+        require(
+            modes == ["fixed-blocks"],
+            "Expected exactly one fixed-blocks workload",
+        )
+
+        mode = modes[0]
         for name, c, t, blocks in re.findall(
-            r"^INPUT ([ABC]): C=(\d+) T=(\d+) (?:blocks|work)=(\d+)\s*$",
+            r"^INPUT ([ABC]): C=(\d+) T=(\d+) blocks=(\d+)\s*$",
             part, re.MULTILINE,
         ):
             require(name not in inputs, f"INPUT {name} bị lặp")
@@ -292,7 +300,7 @@ def validate_trace(run):
     print(f'CHECK {run["policy"].upper()} no deadline miss: PASS')
 
 
-def witness(run):
+def witness(run, *, report=True) -> tuple[str, int, int]:
     # Chỉ xét cửa sổ có đủ bằng chứng trong workload cố định của Dũng.
     # Không coi mọi job đã RELEASE là một tiến trình đang RUNNABLE.
     state = {}
@@ -352,29 +360,39 @@ def witness(run):
                 f'{run["policy"]}: expected PID {expected["pid"]}, '
                 f'actual PID {e["pid"]}')
 
-        result = (name, e["job"])
-        print(
-            f'{run["policy"].upper()} ORDER: '
-            f't={e["tick"] - origin} chọn {name}{e["job"]}; '
-            f'dB={b["deadline"] - origin} '
-            f'dC={c["deadline"] - origin} [PASS]'
-        )
-        return result
+        if report:
+            print(
+                f'{run["policy"].upper()} ORDER: '
+                f't={e["tick"] - origin} selected {name}{e["job"]}; '
+                f'dB={b["deadline"] - origin} '
+                f'dC={c["deadline"] - origin} [PASS]'
+            )
+        return name, e["job"], e["tick"]
 
     raise ValueError(
         f'{run["policy"]}: thiếu cửa sổ B2/C1 đủ điều kiện; '
         "chưa chứng minh lựa chọn khác nhau"
     )
 
+def run_named_check(label, check, run):
+    try:
+        result = check(run)
+    except (ValueError, KeyError):
+        print(f"[FAIL] {label}")
+        raise
+    print(f"[PASS] {label}")
+    return result
 
 def check_pairs(runs, text):
     require(len(runs) > 0 and len(runs) % 2 == 0,
             "thiếu một nửa cặp EDF/RM")
-    require("WORKLOAD: calibrated fixed blocks" in text or
-            "WORKLOAD: synthetic elapsed ticks" in text,
-            "cần log workload hiệu chuẩn của Dũng")
+    require(
+        "WORKLOAD: calibrated fixed blocks" in text,
+        "Missing calibrated fixed-block workload",
+    )
 
     checked = 0
+    safe_checked = 0
     for i in range(0, len(runs), 2):
         edf, rm = runs[i:i + 2]
         require((edf["policy"], rm["policy"]) == ("edf", "rm"),
@@ -393,20 +411,29 @@ def check_pairs(runs, text):
                 "cặp workload chưa PASS")
 
         print(f'\nPAIR {i // 2 + 1}: {edf["taskset"].upper()}')
-        validate_trace(edf)
-        validate_trace(rm)
-
         if edf["taskset"] == "safe":
+            run_named_check("T20 | SAFE EDF trace and zero misses",
+                            validate_trace, edf)
+            run_named_check("T21 | SAFE RM trace and zero misses",
+                            validate_trace, rm)
             print("SAFE TRACE: PASS")
+            safe_checked += 1
             continue
 
-        edf_choice = witness(edf)
-        rm_choice = witness(rm)
-        require(edf_choice != rm_choice,
+        run_named_check("T22 | COMPARE EDF trace and zero misses",
+                        validate_trace, edf)
+        run_named_check("T23 | COMPARE RM trace and zero misses",
+                        validate_trace, rm)
+        edf_choice = run_named_check("T24 | EDF selects C1 before B2",
+                                     witness, edf)
+        rm_choice = run_named_check("T25 | RM selects B2 before C1",
+                                    witness, rm)
+        require(edf_choice[:2] != rm_choice[:2],
                 "chưa quan sát được hai lựa chọn khác nhau")
         checked += 1
 
-    require(checked > 0, "cần ít nhất một cặp COMPARE để kiểm tra thứ tự")
+    require(safe_checked > 0, "Missing SAFE workload")
+    require(checked > 0, "Missing COMPARE workload")
     print(f"\nORDER COMPARISON: {checked} compare pair(s) PASS")
 
 
