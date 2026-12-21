@@ -224,8 +224,7 @@ def run_rt_suite(core_1ms):
 
     cpus = os.environ.get("CPUS", "3")
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    group = "1ms" if core_1ms else "week7"
-    default_log = f"docs/{group}/logs/run-{stamp}-{os.getpid()}/cpus{cpus}.log"
+    default_log = f"docs/1ms/logs/run-{stamp}-{os.getpid()}/cpus{cpus}.log"
     log = Path(os.environ.get("RT_SUITE_LOG", default_log))
     print(f"LOG: {log}", flush=True)
     if os.environ.get("RT_HOST_CHECKED") != "1":

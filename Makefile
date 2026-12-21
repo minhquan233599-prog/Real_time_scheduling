@@ -237,17 +237,28 @@ test-1ms: all
 	@bash -ec 'set -o pipefail; \
 		dirty=False; if [[ -n "$$(git status --porcelain)" ]]; then dirty=True; fi; \
 		mkdir -p docs/1ms/logs; \
-		dir=$$(mktemp -d docs/1ms/logs/run-XXXXXX); \
+		dir=$$(mktemp -d "docs/1ms/logs/run-$$(date +%Y%m%d-%H%M%S)-XXXXXX"); \
 		echo "LOG DIR: $$dir"; \
-		python3 scripts/test_rt_kernel.py 2>&1 | tee "$$dir/host.log"; \
+		if python3 scripts/test_rt_kernel.py 2>&1 | tee "$$dir/host.log"; then \
+			echo "HOST KERNEL TESTS: PASS" | tee "$$dir/results.txt"; \
+		else \
+			echo "HOST KERNEL TESTS: FAIL" | tee "$$dir/results.txt"; exit 1; \
+		fi; \
 		failed=0; \
 		for cpu in 1 4; do \
-			CPUS=$$cpu RT_HOST_CHECKED=1 RT_SUITE_DIRTY=$$dirty \
+			if CPUS=$$cpu RT_HOST_CHECKED=1 RT_SUITE_DIRTY=$$dirty \
 			RT_SUITE_LOG="$$dir/cpus$$cpu.log" python3 -u test-xv6.py rt_1ms \
-				2>&1 | tee "$$dir/cpus$$cpu-summary.log" || failed=1; \
+				2>&1 | tee "$$dir/cpus$$cpu-summary.log"; then \
+				result=PASS; \
+			else \
+				result=FAIL; failed=1; \
+			fi; \
+			echo "1 ms core CPUS=$$cpu: $$result" | tee -a "$$dir/results.txt"; \
 		done; \
-		if (( failed )); then echo "1 ms core: FAIL"; exit 1; fi; \
-		echo "1 ms core: PASS"'
+		if (( failed )); then \
+			echo "1 ms core: FAIL" | tee -a "$$dir/results.txt"; exit 1; \
+		fi; \
+		echo "1 ms core: PASS" | tee -a "$$dir/results.txt"'
 
 .PHONY: test-repeat
 test-repeat:
@@ -267,8 +278,8 @@ test-repeat:
 benchmark:
 	@bash -eu -o pipefail -c '\
 		candidate=$$(git rev-parse --verify HEAD); \
-		mkdir -p docs/week7/benchmark; \
-		log_dir=$$(mktemp -d "docs/week7/benchmark/run-$$(date +%Y%m%d-%H%M%S)-XXXXXX"); \
+		mkdir -p docs/1ms/benchmark; \
+		log_dir=$$(mktemp -d "docs/1ms/benchmark/run-$$(date +%Y%m%d-%H%M%S)-XXXXXX"); \
 		printf "BENCHMARK LOG DIR: %s\n" "$$log_dir"; \
 		for cpus in 1 4; do \
 			out="$$log_dir/cpus$$cpus"; \
@@ -283,16 +294,22 @@ gantt:
 	@set -e; \
 	log_dir="$(LOG_DIR)"; \
 	if [ -z "$$log_dir" ]; then \
-		result_file=$$(grep -lFx 'WEEK 7 SUITE: PASS' \
-			docs/week7/logs/run-*/results.txt 2>/dev/null | sort | tail -n 1); \
+		result_file=$$(grep -lEx '(1 ms core|WEEK 7 SUITE): PASS' \
+			docs/1ms/logs/run-*/results.txt 2>/dev/null | sort | tail -n 1); \
 		if [ -z "$$result_file" ]; then \
-			printf 'Chưa tìm thấy lượt Week 7 đã PASS.\n' >&2; \
+			printf 'Chưa tìm thấy lượt kiểm thử RT đã PASS trong docs/1ms/logs. Có thể chỉ định LOG_DIR.\n' >&2; \
 			exit 1; \
 		fi; \
 		log_dir=$$(dirname "$$result_file"); \
 	fi; \
 	printf 'Dùng log: %s\n' "$$log_dir"; \
+	figure_dir="docs/1ms/gantt/$$(basename "$$log_dir")"; \
 	for cpus in 1 4; do \
+		out="$$figure_dir/cpus$$cpus"; \
+		mkdir -p "$$out"; \
+		status=0; \
 		python3 scripts/plot_rt_gantt.py "$$log_dir/cpus$$cpus.log" \
-			--out "docs/week7/figures/gantt/cpus$$cpus"; \
+			--out "$$out" >"$$out/checker.log" 2>&1 || status=$$?; \
+		cat "$$out/checker.log"; \
+		if [ "$$status" -ne 0 ]; then exit "$$status"; fi; \
 	done

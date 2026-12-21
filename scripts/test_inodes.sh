@@ -9,8 +9,8 @@ if [[ -n $git_status ]]; then
     dirty=True
 fi
 
-mkdir -p docs/week7/logs
-log_dir=$(mktemp -d "docs/week7/logs/run-$(date +%Y%m%d-%H%M%S)-XXXXXX")
+mkdir -p docs/1ms/logs
+log_dir=$(mktemp -d "docs/1ms/logs/run-$(date +%Y%m%d-%H%M%S)-XXXXXX")
 exec > >(tee "$log_dir/suite.log") 2>&1
 printf 'LOG DIR: %s\n' "$log_dir"
 

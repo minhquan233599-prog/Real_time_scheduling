@@ -300,7 +300,7 @@ def validate_trace(run):
     print(f'CHECK {run["policy"].upper()} no deadline miss: PASS')
 
 
-def witness(run):
+def witness(run, *, report=True) -> tuple[str, int, int]:
     # Chỉ xét cửa sổ có đủ bằng chứng trong workload cố định của Dũng.
     # Không coi mọi job đã RELEASE là một tiến trình đang RUNNABLE.
     state = {}
@@ -360,14 +360,14 @@ def witness(run):
                 f'{run["policy"]}: expected PID {expected["pid"]}, '
                 f'actual PID {e["pid"]}')
 
-        result = (name, e["job"])
-        print(
-            f'{run["policy"].upper()} ORDER: '
-            f't={e["tick"] - origin} selected {name}{e["job"]}; '
-            f'dB={b["deadline"] - origin} '
-            f'dC={c["deadline"] - origin} [PASS]'
-        )
-        return result
+        if report:
+            print(
+                f'{run["policy"].upper()} ORDER: '
+                f't={e["tick"] - origin} selected {name}{e["job"]}; '
+                f'dB={b["deadline"] - origin} '
+                f'dC={c["deadline"] - origin} [PASS]'
+            )
+        return name, e["job"], e["tick"]
 
     raise ValueError(
         f'{run["policy"]}: thiếu cửa sổ B2/C1 đủ điều kiện; '
@@ -428,7 +428,7 @@ def check_pairs(runs, text):
                                      witness, edf)
         rm_choice = run_named_check("T25 | RM selects B2 before C1",
                                     witness, rm)
-        require(edf_choice != rm_choice,
+        require(edf_choice[:2] != rm_choice[:2],
                 "chưa quan sát được hai lựa chọn khác nhau")
         checked += 1
 
