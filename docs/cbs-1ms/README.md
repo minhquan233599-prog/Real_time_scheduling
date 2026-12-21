@@ -18,3 +18,7 @@ Trong bài cách ly với tick 1 ms, server A đăng ký `Q=8, P=40` và tác v�
 EDF B đăng ký `C=12, T=80`. Băng thông đăng ký cộng lại là 35% trên CPU 0.
 Trace kiểm tra B hoàn thành đúng hạn khi A bị chặn, sau đó A được nạp lại đúng
 mốc. Tiêu đề Gantt CBS đọc độ dài tick danh định từ log.
+
+Bộ `make test-cbs` cũng chạy ca ngủ/thức trên mỗi cấu hình QEMU. Các dòng
+`CBS WAKE TRACE` ghi lại một lần giữ nguyên budget và deadline, cùng một lần
+khởi tạo lại theo quy tắc CBS. Ca này có kết quả riêng `CBS sleep/wakeup: PASS`.

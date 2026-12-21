@@ -178,6 +178,73 @@ isolation(int export_trace)
          verify_trace(count, server, peer, export_trace);
 }
 
+static int
+wakeup_case(void)
+{
+  enum { P = 120, Q = 24, USED = 6 };
+  if (rt_trace_ctl(RT_TRACE_START) != 0)
+    return 0;
+  int server = fork();
+  if (server == 0) {
+    if (sched_setcbs(P, Q) != 0)
+      exit(1);
+    uint start = uptime();
+    while ((uint)uptime() - start < USED) {
+      // Space out uptime calls so their dispatch events fit in the trace.
+      for (volatile int i = 0; i < 100000; i++)
+        ;
+    }
+    // A short pause stays within the reservation. A longer pause gets
+    // repeated real wakeups from the timer until the reset rule applies.
+    exit(pause(2) < 0 || pause(P - Q) < 0);
+  }
+  int ok = child_passed(server);
+  int count = rt_trace_ctl(RT_TRACE_STOP);
+  if (!ok || count <= 0 || rt_trace_ctl(RT_TRACE_LOST) != 0)
+    return 0;
+
+  uint64 deadline = 0;
+  int remaining = 0, kept = 0, reinitialized = 0;
+  for (int i = 0; i < count; i++) {
+    struct rt_trace_event e;
+    if (rt_trace_read(i, &e) != 1)
+      return 0;
+    if (e.pid != server)
+      continue;
+    if (e.type == RT_EV_RELEASE || e.type == RT_EV_TICK) {
+      deadline = e.deadline;
+      remaining = e.remaining;
+    } else if (e.type == RT_EV_CBS_WAKE) {
+      if (deadline == 0 || remaining <= 0)
+        return 0;
+      int reset = e.tick >= deadline ||
+        (uint64)remaining * P > (deadline - e.tick) * Q;
+      if (e.aux != reset)
+        return 0;
+      if (reset) {
+        if (!kept || e.deadline != e.tick + P || e.remaining != Q)
+          return 0;
+        if (!reinitialized)
+          printf("CBS WAKE TRACE: reset at %lu, budget %d -> %d, deadline %lu -> %lu\n",
+                 e.tick, remaining, e.remaining, deadline, e.deadline);
+        reinitialized = 1;
+      } else {
+        if (e.deadline != deadline || e.remaining != remaining)
+          return 0;
+        if (!kept)
+          printf("CBS WAKE TRACE: kept at %lu, budget=%d, deadline=%lu\n",
+                 e.tick, remaining, deadline);
+        kept = 1;
+      }
+      deadline = e.deadline;
+      remaining = e.remaining;
+    } else if (e.type == RT_EV_BUDGET0 || e.type == RT_EV_REFILL) {
+      return 0;
+    }
+  }
+  return kept && reinitialized;
+}
+
 int
 main(void)
 {
@@ -186,6 +253,10 @@ main(void)
   int original = sched_getpolicy();
   int ok = registration();
   printf("CBS admission and syscall errors: %s\n", ok ? "PASS" : "FAIL");
+  if (ok) {
+    ok = wakeup_case();
+    printf("CBS sleep/wakeup: %s\n", ok ? "PASS" : "FAIL");
+  }
   int passes = 0;
   for (int i = 1; ok && i <= RUNS; i++) {
     int pass = isolation(i == 1);

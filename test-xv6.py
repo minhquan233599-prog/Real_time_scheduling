@@ -477,8 +477,8 @@ def test_rt_cbs():
         q.reported = len(q.output)
         q.cmd("rt_cbstest\n")
         q.monitor(r"^CBS RESULT: \d+/\d+ (PASS|FAIL)$",
-                  progress=r"^CBS (admission|RUN)", timeout=120)
-        if "CBS RESULT: 10/10 PASS" not in q.output:
+                  progress=r"^CBS (admission|sleep/wakeup|RUN)", timeout=120)
+        if not {"CBS sleep/wakeup: PASS", "CBS RESULT: 10/10 PASS"}.issubset(q.lines()):
             raise RuntimeError(f"CBS failed on CPUS={cpus}. See {log}")
     finally:
         q.stop()
