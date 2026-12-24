@@ -149,7 +149,13 @@ def draw_cbs(rows, tick_us, cpus, source, output):
     origin = min(e.tick for e in rows if e.kind == RELEASE)
     end = max(completed.deadline, refill.tick + 1)
     left, right = 155, 930
-    step = (right - left) / (end - origin)
+    span = end - origin
+    step = (right - left) / span
+    # Round up to a 1/2/5/10 interval with at most ten labelled divisions.
+    minimum = (span + 9) // 10
+    magnitude = 10 ** (len(str(minimum)) - 1)
+    tick_spacing = next(n * magnitude for n in (1, 2, 5, 10)
+                        if n * magnitude >= minimum)
     lanes = {"A": 132, "B": 206}
     colors = {"A": "#1d4ed8", "B": "#047857"}
 
@@ -167,10 +173,12 @@ def draw_cbs(rows, tick_us, cpus, source, output):
         label(25, 148, "A · Server CBS", color=colors["A"]),
         label(25, 222, "B · Tác vụ EDF", color=colors["B"]),
     ]
-    for tick in range(origin, end + 1):
-        xpos = x(tick)
+    for offset in range(0, span + 1, tick_spacing):
+        xpos = x(origin + offset)
         out.append(f'<line x1="{xpos:.2f}" y1="95" x2="{xpos:.2f}" y2="240" stroke="#e2e8f0"/>')
-        out.append(label(xpos - 4, 261, str(tick - origin)))
+        out.append(f'<text x="{xpos:.2f}" y="261" text-anchor="middle" '
+                   f'font-size="14" fill="#172033">{offset}</text>')
+    out.append(label(left, 280, "Thời gian kể từ lần phát hành đầu tiên (tick)", 12))
     for y in lanes.values():
         out.append(f'<rect x="{left}" y="{y}" width="{right-left}" height="22" fill="#f1f5f9"/>')
 
@@ -196,7 +204,7 @@ def draw_cbs(rows, tick_us, cpus, source, output):
         xpos = x(event.tick)
         out.append(f'<line x1="{xpos:.2f}" y1="112" x2="{xpos:.2f}" y2="162" '
                    f'stroke="{purple}" stroke-width="2"/>')
-        out.append(label(xpos + 5, 108, caption, color=purple))
+        out.append(label(xpos + 5, 108, f"{caption} · t={event.tick - origin}", color=purple))
     peer_x = x(dispatched.tick)
     out.append(f'<circle cx="{peer_x:.2f}" cy="211" r="4" fill="{colors["B"]}"/>')
     out.append(f'<path d="M {x(completed.tick):.2f} 215 l 6 6 l -6 6 l -6 -6 Z" fill="#b91c1c"/>')
